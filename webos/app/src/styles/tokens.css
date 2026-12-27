@@ -1,0 +1,111 @@
+/* MyTube for LG webOS 22-26 (Chromium 87-132)
+ * Design Tokens — Exact YouTube on TV (Cobalt 2025/2026) Redesign
+ * Dark #0F0F0F + OLED Black #000000 + 7 selectable accent themes
+ */
+
+:root {
+  /* Core Surfaces */
+  --bg: #0f0f0f;
+  --bg-rail: #0f0f0f;
+  --bg-elevated: #181818;
+  --surface: #212121;
+  --surface-2: #282828;
+  --surface-3: #363636;
+  --hover: rgba(255, 255, 255, 0.14);
+  --border: rgba(255, 255, 255, 0.12);
+  --focus-ring: #ffffff;
+
+  /* Text Hierarchy */
+  --text-1: #f1f1f1;
+  --text-2: #aaaaaa;
+  --text-3: #717171;
+  --text-on-focus: #0f0f0f;
+
+  /* Accent (default YouTube TV red; updated dynamically via data-accent) */
+  --accent: #ff0033;
+  --accent-soft: rgba(255, 0, 51, 0.18);
+  --live-red: #ff0033;
+  --members-green: #2ba640;
+  --link: #3ea6ff;
+
+  /* SponsorBlock 11-Category Palette */
+  --sb-sponsor: #00d400;
+  --sb-intro: #00ffff;
+  --sb-outro: #0202ed;
+  --sb-interaction: #cc00ff;
+  --sb-selfpromo: #ffff00;
+  --sb-music-offtopic: #ff9900;
+  --sb-preview: #008fd6;
+  --sb-filler: #7300ff;
+  --sb-poi-highlight: #ff1684;
+  --sb-exclusive-access: #008a5c;
+  --sb-chapter: #ffffff;
+
+  /* LG Remote 4 Color Keys */
+  --key-red: #e53935;
+  --key-green: #43a047;
+  --key-yellow: #fdd835;
+  --key-blue: #1e88e5;
+
+  /* Geometry: 1080p baseline, scales cleanly to 4K via CSS zoom/font-size */
+  --safe-x: 48px;
+  --safe-y: 27px;
+  --rail-collapsed: 72px;
+  --rail-expanded: 248px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  /* Typography (10-foot viewing distance) */
+  --font-sans: "Roboto", "LG Smart UI", "Segoe UI", "Noto Sans", Arial, sans-serif;
+  --fs-hero: 34px;
+  --fs-page-title: 30px;
+  --fs-shelf-title: 22px;
+  --fs-card-title: 18px;
+  --fs-body: 17px;
+  --fs-meta: 15px;
+  --fs-badge: 13px;
+
+  /* GPU-Only Motion Curves (zero layout thrashing!) */
+  --ease-tv: cubic-bezier(0.2, 0.85, 0.25, 1);
+  --dur-fast: 140ms;
+  --dur-med: 200ms;
+  --dur-rail: 220ms;
+}
+
+/* OLED True Black Mode for LG OLED TVs */
+:root[data-theme="oled"] {
+  --bg: #000000;
+  --bg-rail: #000000;
+  --bg-elevated: #0b0b0b;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --surface-3: #2a2a2a;
+}
+
+/* 7 Selectable Accent Themes */
+:root[data-accent="red"] { --accent: #ff0033; --accent-soft: rgba(255, 0, 51, 0.2); }
+:root[data-accent="pink"] { --accent: #f0307e; --accent-soft: rgba(240, 48, 126, 0.2); }
+:root[data-accent="purple"] { --accent: #ab47bc; --accent-soft: rgba(171, 71, 188, 0.2); }
+:root[data-accent="blue"] { --accent: #3ea6ff; --accent-soft: rgba(62, 166, 255, 0.2); }
+:root[data-accent="teal"] { --accent: #00bfa5; --accent-soft: rgba(0, 191, 165, 0.2); }
+:root[data-accent="green"] { --accent: #2ba640; --accent-soft: rgba(43, 166, 64, 0.2); }
+:root[data-accent="amber"] { --accent: #ffa000; --accent-soft: rgba(255, 160, 0, 0.2); }
+
+/* Scale cleanly for 4K TVs reporting > 2400px CSS viewport width */
+@media (min-width: 2400px) {
+  :root {
+    --safe-x: 96px;
+    --safe-y: 54px;
+    --rail-collapsed: 144px;
+    --rail-expanded: 496px;
+    --fs-hero: 68px;
+    --fs-page-title: 60px;
+    --fs-shelf-title: 44px;
+    --fs-card-title: 36px;
+    --fs-body: 34px;
+    --fs-meta: 30px;
+    --fs-badge: 26px;
+  }
+}

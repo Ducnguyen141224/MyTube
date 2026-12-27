@@ -1,0 +1,21 @@
+{
+  "id": "com.mytube.tv",
+  "version": "1.0.0",
+  "vendor": "MyTube",
+  "type": "web",
+  "main": "index.html",
+  "title": "MyTube",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgImage": "bgImage.png",
+  "splashBackground": "splashBackground.png",
+  "resolution": "1920x1080",
+  "bgColor": "#0F0F0F",
+  "iconColor": "#FF0033",
+  "disableBackHistoryAPI": true,
+  "requiredMemory": 50,
+  "handlesRelaunch": true,
+  "supportGIP": false,
+  "requiredACG": ["activity.operation"],
+  "appDescription": "Ad-free YouTube client for LG webOS TV"
+}

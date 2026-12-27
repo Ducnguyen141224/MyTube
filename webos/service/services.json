@@ -1,0 +1,10 @@
+{
+  "id": "com.mytube.tv.service",
+  "description": "MyTube ad-free streaming and local proxy service",
+  "services": [
+    {
+      "name": "com.mytube.tv.service",
+      "description": "MyTube backend service"
+    }
+  ]
+}

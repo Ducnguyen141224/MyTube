@@ -1,0 +1,46 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+*.iml
+
+# Secrets & local config
+local.properties
+*.jks
+*.keystore
+signing.properties
+.env
+.env.*
+!.env.example
+
+# Android TV / Gradle
+android-tv/.gradle/
+android-tv/**/build/
+android-tv/.kotlin/
+android-tv/captures/
+*.apk
+*.aab
+*.ap_
+
+# webOS / Node.js
+node_modules/
+webos/**/node_modules/
+webos/app/dist/
+webos/service/dist/
+webos/service/dist-test/
+webos/service/ejs-cache/
+webos/app/.impeccable/
+webos/packaging/dist/
+webos/packaging/out/
+*.ipk
+npm-debug.log*
+yarn-error.log*
+
+# Test / verification outputs
+coverage/
+playwright-report/
+test-results/
+SHA256SUMS.txt

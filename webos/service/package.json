@@ -1,0 +1,22 @@
+{
+  "name": "com.mytube.tv.service",
+  "version": "1.0.0",
+  "description": "MyTube LG webOS Luna JS service (zero runtime dependencies)",
+  "main": "dist/index.js",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs && node scripts/check-node12.mjs",
+    "audit:node12": "node scripts/check-node12.mjs",
+    "dev": "node scripts/build.mjs && node dist/index.js --dev --port=17890",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/build.mjs --test && node --test dist-test/*.test.js",
+    "check-rss": "node scripts/build.mjs && node scripts/measure-rss.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

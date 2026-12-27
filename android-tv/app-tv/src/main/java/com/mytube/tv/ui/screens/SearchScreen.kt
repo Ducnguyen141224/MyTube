@@ -1,0 +1,480 @@
+package com.mytube.tv.ui.screens
+
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.media3.common.util.UnstableApi
+import androidx.tv.material3.Icon
+import androidx.tv.material3.Text
+import com.mytube.tv.MyTubeApp
+import com.mytube.tv.core.db.SearchQuery
+import com.mytube.tv.core.model.ChannelItem
+import com.mytube.tv.core.model.ContentItem
+import com.mytube.tv.core.model.PlaylistItem
+import com.mytube.tv.core.model.SearchFilters
+import com.mytube.tv.core.model.VideoItem
+import com.mytube.tv.i18n.LocalTvStrings
+import com.mytube.tv.i18n.tr
+import com.mytube.tv.ui.components.TvChannelCard
+import com.mytube.tv.ui.components.TvPlaylistCard
+import com.mytube.tv.ui.components.TvSearchKeyboard
+import com.mytube.tv.ui.components.TvShortCard
+import com.mytube.tv.ui.components.TvSidePanel
+import com.mytube.tv.ui.components.TvToggleRow
+import com.mytube.tv.ui.components.TvVideoShelfCard
+import com.mytube.tv.ui.components.tvFocusablePill
+import com.mytube.tv.ui.mappers.toCardUi
+import com.mytube.tv.ui.navigation.RequestTracker
+import com.mytube.tv.ui.theme.MyTubeTheme
+import com.mytube.tv.ui.theme.TvTokens
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@UnstableApi
+@Composable
+fun SearchScreen(
+    app: MyTubeApp,
+    initialQuery: String = "",
+    onPlayVideo: (VideoItem, List<VideoItem>) -> Unit,
+    onOpenShort: (VideoItem, List<VideoItem>) -> Unit,
+    onOpenChannel: (String, String) -> Unit,
+    onOpenPlaylist: (String, String) -> Unit,
+) {
+    val colors = MyTubeTheme.colors
+    val strings = LocalTvStrings.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings by app.core.settings.settings.collectAsState()
+    val recentSearches by app.core.db.misc().searches().collectAsState(initial = emptyList())
+
+    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
+    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var results by remember { mutableStateOf<List<ContentItem>>(emptyList()) }
+    var continuation by remember { mutableStateOf<String?>(null) }
+    var loadingMore by remember { mutableStateOf(false) }
+    var filters by remember { mutableStateOf(SearchFilters()) }
+    var showFilters by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    // A06: cancel stale search/suggestion requests on clear or new search
+    val searchTracker = remember { RequestTracker() }
+    val suggestTracker = remember { RequestTracker() }
+    var searchJob by remember { mutableStateOf<Job?>(null) }
+    val filterButtonFocus = remember { FocusRequester() }
+
+    // A04: Back closes Search Filters panel before popping Search screen
+    BackHandler(enabled = showFilters) {
+        showFilters = false
+    }
+
+    val voiceAvailable = remember(context) {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        intent.resolveActivity(context.packageManager) != null
+    }
+
+    fun runSearch(term: String, appliedFilters: SearchFilters = filters) {
+        val trimmed = term.trim()
+        if (trimmed.isEmpty()) return
+        searchJob?.cancel()
+        val token = searchTracker.nextToken()
+        searchJob = scope.launch {
+            loading = true
+            errorText = null
+            continuation = null
+            try {
+                if (!settings.incognito && settings.saveSearchHistory) {
+                    app.core.db.misc().addSearch(SearchQuery(trimmed))
+                }
+                val auth = app.core.account.tvAuth()
+                val page = app.core.innerTube.search(trimmed, appliedFilters, auth)
+                if (!searchTracker.isCurrent(token)) return@launch
+                val contentFilter = app.core.currentContentFilter()
+                results = page.items.filter { contentFilter.allows(it) }
+                continuation = page.continuation
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (searchTracker.isCurrent(token)) {
+                    errorText = e.message ?: strings.get("Failed to load search results")
+                }
+            } finally {
+                if (searchTracker.isCurrent(token)) {
+                    loading = false
+                }
+            }
+        }
+    }
+
+    // A07: continuation pagination
+    fun loadMore() {
+        val next = continuation ?: return
+        if (loadingMore || loading) return
+        val token = searchTracker.nextToken()
+        loadingMore = true
+        scope.launch {
+            try {
+                val page = app.core.innerTube.searchMore(next, app.core.account.tvAuth())
+                if (!searchTracker.isCurrent(token)) return@launch
+                val contentFilter = app.core.currentContentFilter()
+                val extra = page.items.filter { contentFilter.allows(it) }
+                val existingKeys = results.map { it.key }.toHashSet()
+                results = results + extra.filter { existingKeys.add(it.key) }
+                continuation = page.continuation
+            } catch (_: Exception) {
+                // Keep existing items on transient pagination failure
+            } finally {
+                loadingMore = false
+            }
+        }
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                query = spoken
+                runSearch(spoken)
+            }
+        }
+    }
+
+    // Debounced autocomplete suggestions with cancellation guard
+    LaunchedEffect(query) {
+        val trimmed = query.trim()
+        val token = suggestTracker.nextToken()
+        if (trimmed.length < 2) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(280L)
+        val fetched = runCatching { app.core.innerTube.searchSuggestions(trimmed) }.getOrDefault(emptyList()).take(8)
+        if (suggestTracker.isCurrent(token)) {
+            suggestions = fetched
+        }
+    }
+
+    LaunchedEffect(initialQuery) {
+        if (initialQuery.isNotBlank()) runSearch(initialQuery)
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = TvTokens.OverscanHorizontal, vertical = TvTokens.OverscanVertical),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            // A09/A10: scrollable compact column supporting both native IME (Vietnamese diacritics) & D-pad keyboard
+            Column(
+                modifier = Modifier
+                    .width(332.dp)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                // Direct IME-friendly text field for Vietnamese Telex / Bluetooth keyboards / Mobile TV remote
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceElevated)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Search, tr("Search"), Modifier.size(20.dp), tint = colors.textSecondary)
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = tr("Search YouTube…"),
+                                color = colors.textTertiary,
+                                fontSize = 15.sp,
+                                maxLines = 1,
+                            )
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(
+                                color = colors.textPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            cursorBrush = SolidColor(colors.accent),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { runSearch(query) }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                TvSearchKeyboard(
+                    spaceLabel = tr("Space"),
+                    backspaceLabel = tr("Backspace"),
+                    clearLabel = tr("Clear search"),
+                    searchLabel = tr("Search"),
+                    voiceLabel = tr("Speak your search"),
+                    voiceAvailable = voiceAvailable,
+                    onChar = { ch -> query += ch },
+                    onBackspace = { if (query.isNotEmpty()) query = query.dropLast(1) },
+                    onClear = {
+                        // A06: invalidate in-flight search & suggestions on Clear
+                        searchJob?.cancel()
+                        searchTracker.invalidate()
+                        suggestTracker.invalidate()
+                        query = ""
+                        results = emptyList()
+                        suggestions = emptyList()
+                        continuation = null
+                        loading = false
+                        errorText = null
+                    },
+                    onSearch = { runSearch(query) },
+                    onVoice = {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (settings.language == "vi") "vi-VN" else "en-US")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, strings.get("Speak your search"))
+                        }
+                        runCatching { voiceLauncher.launch(intent) }
+                    },
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .tvFocusablePill(shape = RoundedCornerShape(20.dp), onClick = { showFilters = true })
+                        .background(if (filters.activeCount > 0) colors.accent.copy(alpha = 0.28f) else colors.chipBg)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.FilterList, tr("Filters"), Modifier.size(18.dp), tint = colors.textPrimary)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (filters.activeCount > 0) "${tr("Filters")} (${filters.activeCount})" else tr("Filters"),
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+
+            // Right column: suggestions / recent searches + adaptive grid results + Load more
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                val chipList = if (suggestions.isNotEmpty()) suggestions else recentSearches.map { it.query }.take(10)
+                if (chipList.isNotEmpty()) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        items(chipList, key = { it }) { item ->
+                            Row(
+                                modifier = Modifier
+                                    .tvFocusablePill(shape = RoundedCornerShape(20.dp), onClick = {
+                                        query = item
+                                        runSearch(item)
+                                    })
+                                    .background(colors.chipBg)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (suggestions.isEmpty()) {
+                                    Icon(Icons.Filled.History, null, Modifier.size(15.dp), tint = colors.textSecondary)
+                                    Spacer(Modifier.width(6.dp))
+                                }
+                                Text(item, color = colors.textPrimary, fontSize = 14.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                }
+
+                when {
+                    loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(tr("Loading…"), color = colors.textSecondary, fontSize = 18.sp)
+                    }
+                    errorText != null -> Column(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(errorText.orEmpty(), color = colors.textPrimary, fontSize = 17.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = { runSearch(query) })
+                                .background(colors.chipSelectedBg)
+                                .padding(horizontal = 22.dp, vertical = 10.dp),
+                        ) {
+                            Text(tr("Retry"), color = colors.chipSelectedFg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    results.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (query.isBlank()) tr("Recent searches") else tr("No results found"),
+                            color = colors.textSecondary,
+                            fontSize = 17.sp,
+                        )
+                    }
+                    else -> {
+                        val videoList = results.filterIsInstance<VideoItem>()
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 260.dp),
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            contentPadding = PaddingValues(bottom = 32.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            itemsIndexed(results, key = { idx, item -> "${item.key}_$idx" }) { _, item ->
+                                when (item) {
+                                    is VideoItem -> if (item.isShort) {
+                                        TvShortCard(item.toCardUi(strings), width = 180.dp, onClick = { onOpenShort(item, videoList) })
+                                    } else {
+                                        TvVideoShelfCard(item.toCardUi(strings), width = 276.dp, onClick = { onPlayVideo(item, videoList) })
+                                    }
+                                    is ChannelItem -> TvChannelCard(item.toCardUi(strings), width = 260.dp, onClick = { onOpenChannel(item.url, item.name) })
+                                    is PlaylistItem -> TvPlaylistCard(item.toCardUi(strings), width = 276.dp, onClick = { onOpenPlaylist(item.url, item.name) })
+                                }
+                            }
+                            if (continuation != null) {
+                                item(span = { GridItemSpan(maxLineSpan) }, key = "search_load_more") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = ::loadMore)
+                                                .background(colors.chipBg)
+                                                .padding(horizontal = 28.dp, vertical = 12.dp),
+                                        ) {
+                                            Text(
+                                                text = if (loadingMore) tr("Loading…") else tr("Load more"),
+                                                color = colors.textPrimary,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right-side Search Filters panel (focus restore on close)
+        TvSidePanel(
+            visible = showFilters,
+            title = tr("Filters"),
+            closeContentDescription = tr("Close"),
+            returnFocusRequester = filterButtonFocus,
+            onClose = { showFilters = false },
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TvToggleRow(tr("Live"), checked = filters.live, onToggle = { filters = filters.copy(live = !filters.live) })
+                TvToggleRow("4K", checked = filters.fourK, onToggle = { filters = filters.copy(fourK = !filters.fourK) })
+                TvToggleRow(tr("HDR"), checked = filters.hdr, onToggle = { filters = filters.copy(hdr = !filters.hdr) })
+                TvToggleRow(tr("Captions"), checked = filters.subtitles, onToggle = { filters = filters.copy(subtitles = !filters.subtitles) })
+                TvToggleRow(tr("Creative Commons"), checked = filters.creativeCommons, onToggle = { filters = filters.copy(creativeCommons = !filters.creativeCommons) })
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusablePill(shape = RoundedCornerShape(14.dp), onClick = {
+                            showFilters = false
+                            runSearch(query, filters)
+                        })
+                        .background(colors.accent)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(tr("Done"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tvFocusablePill(shape = RoundedCornerShape(14.dp), onClick = {
+                            filters = SearchFilters()
+                            showFilters = false
+                            runSearch(query, SearchFilters())
+                        })
+                        .background(colors.chipBg)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(tr("Reset"), color = colors.textPrimary, fontSize = 15.sp)
+                }
+            }
+        }
+    }
+}

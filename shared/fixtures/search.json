@@ -1,0 +1,88 @@
+{
+  "estimatedResults": "12400",
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "promotedSparklesWebRenderer": {
+                      "title": { "simpleText": "Sponsored Search Result" }
+                    }
+                  },
+                  {
+                    "searchPyvRenderer": {
+                      "ads": [{ "promotedVideoRenderer": { "videoId": "AD_PYV_01" } }]
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "jNQXAC9IVRw",
+                      "title": { "runs": [{ "text": "Hướng dẫn thiết lập âm thanh vòm 5.1" }] },
+                      "longBylineText": {
+                        "runs": [
+                          {
+                            "text": "Audio VN",
+                            "navigationEndpoint": {
+                              "browseEndpoint": { "browseId": "UC0000000000000000000002" }
+                            }
+                          }
+                        ]
+                      },
+                      "lengthText": { "simpleText": "1:05:12" },
+                      "shortViewCountText": { "simpleText": "89 N lượt xem" },
+                      "publishedTimeText": { "simpleText": "5 tháng trước" },
+                      "thumbnail": {
+                        "thumbnails": [
+                          { "url": "https://i.ytimg.com/vi/jNQXAC9IVRw/hq720.jpg", "width": 1280, "height": 720 }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "channelRenderer": {
+                      "channelId": "UC0000000000000000000002",
+                      "title": { "simpleText": "Audio VN" },
+                      "subscriberCountText": { "simpleText": "320 N người đăng ký" },
+                      "thumbnail": {
+                        "thumbnails": [
+                          { "url": "https://yt3.ggpht.com/audio-vn=s176-c-k-c0x00ffffff-no-rj", "width": 176, "height": 176 }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "playlistRenderer": {
+                      "playlistId": "PL_AUDIO_GUIDE_01",
+                      "title": { "simpleText": "Âm thanh & Home Theater" },
+                      "videoCount": "24",
+                      "thumbnails": [
+                        {
+                          "thumbnails": [
+                            { "url": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg", "width": 480, "height": 360 }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "continuationItemRenderer": {
+                "continuationEndpoint": {
+                  "continuationCommand": {
+                    "token": "SEARCH_CONT_TOKEN_PAGE_2"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

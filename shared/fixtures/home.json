@@ -1,0 +1,155 @@
+{
+  "responseContext": {
+    "visitorData": "CgtNQ1R5YmVWaXNpdG9yMDE%3D"
+  },
+  "contents": {
+    "twoColumnBrowseResultsRenderer": {
+      "tabs": [
+        {
+          "tabRenderer": {
+            "selected": true,
+            "content": {
+              "richGridRenderer": {
+                "contents": [
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "videoRenderer": {
+                          "videoId": "dQw4w9WgXcQ",
+                          "thumbnail": {
+                            "thumbnails": [
+                              { "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg", "width": 320, "height": 180 },
+                              { "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hq720.jpg", "width": 1280, "height": 720 }
+                            ]
+                          },
+                          "title": { "runs": [{ "text": "Khám phá Việt Nam 4K HDR 60fps" }] },
+                          "longBylineText": {
+                            "runs": [
+                              {
+                                "text": "Vietnam Travel 4K",
+                                "navigationEndpoint": {
+                                  "browseEndpoint": { "browseId": "UC0000000000000000000001" }
+                                }
+                              }
+                            ]
+                          },
+                          "publishedTimeText": { "simpleText": "3 ngày trước" },
+                          "lengthText": { "simpleText": "14:28" },
+                          "shortViewCountText": { "simpleText": "1,2 Tr lượt xem" },
+                          "channelThumbnailSupportedRenderers": {
+                            "channelThumbnailWithLinkRenderer": {
+                              "thumbnail": {
+                                "thumbnails": [
+                                  { "url": "https://yt3.ggpht.com/avatar-vn=s900-c-k-c0x00ffffff-no-rj", "width": 900, "height": 900 }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "adSlotRenderer": {
+                          "adSlotMetadata": { "slotId": "ad-slot-1" },
+                          "fulfillmentContent": {
+                            "fulfilledLayout": {
+                              "inFeedAdLayoutRenderer": {
+                                "renderingContent": {
+                                  "promotedVideoRenderer": {
+                                    "videoId": "AD_VIDEO_001",
+                                    "title": { "simpleText": "Sponsored Ad Should Be Dropped" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "videoRenderer": {
+                          "videoId": "AD_MARKED_002",
+                          "adSlotLoggingData": { "serializedSlotAdServingDataEntry": "abc" },
+                          "title": { "simpleText": "Regular Renderer With Ad Marker" }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richItemRenderer": {
+                      "content": {
+                        "lockupViewModel": {
+                          "contentId": "9bZkp7q19f0",
+                          "metadata": {
+                            "lockupMetadataViewModel": {
+                              "title": { "content": "Đánh giá TV LG OLED C5 sau 30 ngày" },
+                              "metadata": {
+                                "contentMetadataViewModel": {
+                                  "metadataRows": [
+                                    { "metadataParts": [{ "text": { "content": "Tech Lab VN" } }] },
+                                    {
+                                      "metadataParts": [
+                                        { "text": { "content": "458 N lượt xem" } },
+                                        { "text": { "content": "2 tuần trước" } }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "richSectionRenderer": {
+                      "content": {
+                        "richShelfRenderer": {
+                          "title": { "simpleText": "Shorts" },
+                          "contents": [
+                            {
+                              "richItemRenderer": {
+                                "content": {
+                                  "reelItemRenderer": {
+                                    "videoId": "SHORT_00001",
+                                    "headline": { "simpleText": "Mẹo tối ưu Android TV siêu mượt" },
+                                    "viewCountText": { "simpleText": "85 N lượt xem" },
+                                    "thumbnail": {
+                                      "thumbnails": [
+                                        { "url": "https://i.ytimg.com/vi/SHORT_00001/oar2.jpg", "width": 405, "height": 720 }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "continuationItemRenderer": {
+                      "continuationEndpoint": {
+                        "continuationCommand": {
+                          "token": "HOME_CONT_TOKEN_PAGE_2"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,61 @@
+[
+  {
+    "videoID": "dQw4w9WgXcQ",
+    "segments": [
+      {
+        "category": "intro",
+        "actionType": "skip",
+        "segment": [0.0, 18.5],
+        "UUID": "uuid-intro-001",
+        "videoDuration": 868.0
+      },
+      {
+        "category": "sponsor",
+        "actionType": "skip",
+        "segment": [125.2, 184.7],
+        "UUID": "uuid-sponsor-002",
+        "videoDuration": 868.0
+      },
+      {
+        "category": "selfpromo",
+        "actionType": "skip",
+        "segment": [410.0, 432.5],
+        "UUID": "uuid-selfpromo-003",
+        "videoDuration": 868.0
+      },
+      {
+        "category": "interaction",
+        "actionType": "mute",
+        "segment": [520.0, 530.0],
+        "UUID": "uuid-interaction-004",
+        "videoDuration": 868.0
+      },
+      {
+        "category": "poi_highlight",
+        "actionType": "poi",
+        "segment": [330.0, 330.0],
+        "UUID": "uuid-poi-005",
+        "videoDuration": 868.0
+      },
+      {
+        "category": "outro",
+        "actionType": "skip",
+        "segment": [838.0, 868.0],
+        "UUID": "uuid-outro-006",
+        "videoDuration": 868.0
+      }
+    ]
+  },
+  {
+    "videoID": "OTHER_VIDEO_COLLISION",
+    "segments": [
+      {
+        "category": "sponsor",
+        "actionType": "skip",
+        "segment": [10.0, 50.0],
+        "UUID": "uuid-ignore-other",
+        "videoDuration": 300.0
+      }
+    ]
+  }
+]

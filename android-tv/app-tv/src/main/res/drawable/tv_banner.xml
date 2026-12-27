@@ -1,0 +1,51 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Deep #0F0F0F background -->
+    <path
+        android:fillColor="#0F0F0F"
+        android:pathData="M0,0h320v180h-320z" />
+    <!-- Subtle dark crimson diagonal glow -->
+    <path
+        android:fillColor="#1A050A"
+        android:pathData="M0,0h168l-46,180h-122z" />
+    <!-- Rounded play emblem -->
+    <path
+        android:fillColor="#FF0033"
+        android:pathData="M48,58h64c10.5,0 19,8.5 19,19v26c0,10.5 -8.5,19 -19,19h-64c-10.5,0 -19,-8.5 -19,-19v-26c0,-10.5 8.5,-19 19,-19z" />
+    <!-- Crisp white play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,75l27,15l-27,15z" />
+    <!-- Clean geometric wordmark: M y T u b e -->
+    <!-- M -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M148,73h6l7.5,16l7.5,-16h6v32h-5v-22l-6.5,14h-4l-6.5,-14v22h-5z" />
+    <!-- y -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M181,82h5l4.8,14l4.8,-14h5l-9.2,25c-1.5,4 -4,6 -7.6,6h-2.2v-4.5h1.8c1.7,0 2.6,-0.9 3.3,-2.8l0.6,-1.7z" />
+    <!-- T -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M204,73h22v5h-8.5v27h-5v-27h-8.5z" />
+    <!-- u -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M229,82h5v14.5c0,2.8 1.5,4.2 3.8,4.2c2.3,0 3.8,-1.4 3.8,-4.2v-14.5h5v23h-5v-2.8c-1.3,2.2 -3.3,3.3 -5.8,3.3c-3.9,0 -6.8,-2.8 -6.8,-7.4z" />
+    <!-- b -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M251,72h5v12.5c1.3,-2 3.3,-3 5.8,-3c4.6,0 7.7,3.7 7.7,12c0,8.2 -3.2,12 -7.9,12c-2.5,0 -4.5,-1 -5.6,-3v2.5h-5zM260.4,86c-2.8,0 -4.4,2.4 -4.4,7.5c0,5.2 1.6,7.5 4.4,7.5c2.8,0 4.3,-2.3 4.3,-7.5c0,-5.1 -1.5,-7.5 -4.3,-7.5z" />
+    <!-- e -->
+    <path
+        android:fillColor="#F1F1F1"
+        android:pathData="M282.5,81.5c5.8,0 9.1,4.3 9.1,11.8v1.6h-13.2c0.2,3.8 2,6.1 4.9,6.1c2.2,0 3.6,-1 4.2,-2.6l4.1,1.3c-1.1,3.5 -4,5.8 -8.5,5.8c-6,0 -9.8,-4.6 -9.8,-12c0,-7.5 3.7,-12 9.2,-12zM282.5,85.7c-2.4,0 -3.9,1.8 -4.1,5.1h8.1c-0.1,-3.2 -1.6,-5.1 -4,-5.1z" />
+    <!-- Accent underline -->
+    <path
+        android:fillColor="#FF0033"
+        android:pathData="M148,113h144v3.5h-144z" />
+</vector>

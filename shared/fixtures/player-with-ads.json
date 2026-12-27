@@ -1,0 +1,130 @@
+{
+  "responseContext": {
+    "visitorData": "CgtNQ1R5YmVQbGF5ZXIwMQ%3D%3D"
+  },
+  "playabilityStatus": {
+    "status": "OK",
+    "playableInEmbed": true
+  },
+  "videoDetails": {
+    "videoId": "dQw4w9WgXcQ",
+    "title": "Khám phá Việt Nam 4K HDR 60fps",
+    "lengthSeconds": "868",
+    "channelId": "UC0000000000000000000001",
+    "author": "Vietnam Travel 4K",
+    "viewCount": "1234567",
+    "isLiveContent": false,
+    "shortDescription": "0:00 Giới thiệu\n1:45 Vịnh Hạ Long\n5:30 Phố cổ Hội An\n10:15 Đà Lạt sương sớm"
+  },
+  "streamingData": {
+    "expiresInSeconds": "21540",
+    "adaptiveFormats": [
+      {
+        "itag": 315,
+        "url": "https://rr1---sn-test.googlevideo.com/videoplayback?id=test315&mime=video/webm",
+        "mimeType": "video/webm; codecs=\"vp9.2\"",
+        "bitrate": 24000000,
+        "averageBitrate": 18500000,
+        "width": 3840,
+        "height": 2160,
+        "fps": 60,
+        "qualityLabel": "2160p60 HDR",
+        "approxDurationMs": "868000",
+        "initRange": { "start": "0", "end": "220" },
+        "indexRange": { "start": "221", "end": "2480" },
+        "colorInfo": {
+          "primaries": "COLOR_PRIMARIES_BT2020",
+          "transferCharacteristics": "COLOR_TRANSFER_CHARACTERISTICS_SMPTEST2084",
+          "matrixCoefficients": "COLOR_MATRIX_COEFFICIENTS_BT2020_NCL"
+        }
+      },
+      {
+        "itag": 399,
+        "url": "https://rr1---sn-test.googlevideo.com/videoplayback?id=test399&mime=video/mp4",
+        "mimeType": "video/mp4; codecs=\"av01.0.08M.08\"",
+        "bitrate": 4500000,
+        "averageBitrate": 3200000,
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "qualityLabel": "1080p60",
+        "approxDurationMs": "868000",
+        "initRange": { "start": "0", "end": "700" },
+        "indexRange": { "start": "701", "end": "2600" }
+      },
+      {
+        "itag": 251,
+        "url": "https://rr1---sn-test.googlevideo.com/videoplayback?id=test251-vi&mime=audio/webm",
+        "mimeType": "audio/webm; codecs=\"opus\"",
+        "bitrate": 160000,
+        "averageBitrate": 140000,
+        "approxDurationMs": "868000",
+        "audioSampleRate": "48000",
+        "audioChannels": 2,
+        "initRange": { "start": "0", "end": "250" },
+        "indexRange": { "start": "251", "end": "1800" },
+        "audioTrack": {
+          "id": "vi.4",
+          "displayName": "Vietnamese",
+          "audioIsDefault": true
+        }
+      },
+      {
+        "itag": 140,
+        "url": "https://rr1---sn-test.googlevideo.com/videoplayback?id=test140-en&mime=audio/mp4",
+        "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"",
+        "bitrate": 128000,
+        "averageBitrate": 128000,
+        "approxDurationMs": "868000",
+        "audioSampleRate": "44100",
+        "audioChannels": 2,
+        "initRange": { "start": "0", "end": "630" },
+        "indexRange": { "start": "631", "end": "1900" },
+        "audioTrack": {
+          "id": "en.10",
+          "displayName": "Vietnamese",
+          "audioIsDefault": false
+        }
+      }
+    ]
+  },
+  "adPlacements": [
+    {
+      "adPlacementRenderer": {
+        "adSlotAndLayoutMetadata": { "slotId": "preroll-1" },
+        "renderer": {
+          "clientForecastingAdRenderer": {}
+        }
+      }
+    }
+  ],
+  "playerAds": [
+    {
+      "playerLegacyDesktopWatchAdsRenderer": {
+        "showCompanion": true
+      }
+    }
+  ],
+  "storyboards": {
+    "playerStoryboardSpecRenderer": {
+      "spec": "https://i.ytimg.com/sb/dQw4w9WgXcQ/storyboard3_L$L/$N.jpg?sqp=-oaymwENSDfyq4qpAwVwAcABBqLzl_8DBgjI6LuvBg==|48#27#100#10#10#0#default#rs$A|80#45#174#10#10#5000#M$M#rs$B|160#90#174#5#5#5000#M$M#rs$C"
+    }
+  },
+  "captions": {
+    "playerCaptionsTracklistRenderer": {
+      "captionTracks": [
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=vi",
+          "name": { "simpleText": "Tiếng Việt" },
+          "languageCode": "vi"
+        },
+        {
+          "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en&kind=asr",
+          "name": { "simpleText": "English (auto-generated)" },
+          "languageCode": "en",
+          "kind": "asr"
+        }
+      ]
+    }
+  }
+}

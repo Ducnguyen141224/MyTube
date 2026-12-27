@@ -1,0 +1,1245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto-generated from shared/i18n/*.json via scripts/generate-i18n.mjs. Do not edit by hand. -->
+<resources>
+    <string name="app_name" translatable="false">MyTube</string>
+    <string name="mt_auto_generated_351e85d5" formatted="false">" (auto-generated)"</string>
+    <string name="mt_muted_1e116e2b" formatted="false">" (muted)"</string>
+    <string name="mt_0_ch_f83f9824" formatted="false">, {0} ch</string>
+    <string name="mt_0_khz_c30f33c2" formatted="false">, {0} kHz</string>
+    <string name="mt_more_4f67180c" formatted="false">...more</string>
+    <string name="mt_1_second_f386ffc0" formatted="false">1 second</string>
+    <string name="mt_10_minutes_5da9f7ad" formatted="false">10 minutes</string>
+    <string name="mt_1080p_recommended_c125a0fa" formatted="false">1080p (recommended)</string>
+    <string name="mt_10s_2a337495" formatted="false">10s</string>
+    <string name="mt_15s_322cc568" formatted="false">15s</string>
+    <string name="mt_1s_5eeb93bd" formatted="false">1s</string>
+    <string name="mt_2_minutes_d405b9a4" formatted="false">2 minutes</string>
+    <string name="mt_2s_4ef23652" formatted="false">2s</string>
+    <string name="mt_2_speed_1ab099e5" formatted="false">2× speed</string>
+    <string name="mt_30s_044f8adf" formatted="false">30s</string>
+    <string name="mt_3s_46efeb23" formatted="false">3s</string>
+    <string name="mt_4_20_minutes_dcfb642f" formatted="false">4 - 20 minutes</string>
+    <string name="mt_5_minutes_acec3801" formatted="false">5 minutes</string>
+    <string name="mt_5s_46e0e099" formatted="false">5s</string>
+    <string name="mt_a_in_the_top_right_corner_hides_a_video__c290a176" formatted="false">A × in the top-right corner hides a video, like \"Not interested\"</string>
+    <string name="mt_a_v_sync_18721960" formatted="false">A/V sync</string>
+    <string name="mt_about_58e096de" formatted="false">About</string>
+    <string name="mt_about_mytube_2f013426" formatted="false">About MyTube</string>
+    <string name="mt_accent_color_0c3fca28" formatted="false">Accent color</string>
+    <string name="mt_accent_amber_3280fdb0" formatted="false">Accent: Amber</string>
+    <string name="mt_accent_blue_ea12b59d" formatted="false">Accent: Blue</string>
+    <string name="mt_accent_green_3f1f92ac" formatted="false">Accent: Green</string>
+    <string name="mt_accent_pink_f27f117d" formatted="false">Accent: Pink</string>
+    <string name="mt_accent_purple_b7d490af" formatted="false">Accent: Purple</string>
+    <string name="mt_accent_red_eb5a784c" formatted="false">Accent: Red</string>
+    <string name="mt_accent_teal_cd6ba66f" formatted="false">Accent: Teal</string>
+    <string name="mt_accessibility_84b3d09f" formatted="false">Accessibility</string>
+    <string name="mt_account_59f8a2fc" formatted="false">Account</string>
+    <string name="mt_account_connected_ad9bf5db" formatted="false">Account connected</string>
+    <string name="mt_action_0a77a91f" formatted="false">Action</string>
+    <string name="mt_ad_free_youtube_for_tv_c03ec873" formatted="false">Ad-free YouTube for TV</string>
+    <string name="mt_add_a_keyword_and_press_enter_147763ac" formatted="false">Add a keyword and press Enter</string>
+    <string name="mt_add_account_5b8e0593" formatted="false">Add account</string>
+    <string name="mt_add_to_queue_cf1d1846" formatted="false">Add to queue</string>
+    <string name="mt_added_to_youtube_favorites_3cf7a35e" formatted="false">Added to YouTube Favorites</string>
+    <string name="mt_added_to_queue_421cf959" formatted="false">Added to queue</string>
+    <string name="mt_added_0_subscriptions_03ff83a9" formatted="false">Added {0} subscriptions</string>
+    <string name="mt_added_0_subscriptions_from_your_account_67149d01" formatted="false">Added {0} subscriptions from your account</string>
+    <string name="mt_added_0_subscriptions_removed_1_from_the_ed32e34b" formatted="false">Added {0} subscriptions, removed {1} from the previous account</string>
+    <string name="mt_afrikaans_47bc65ad" formatted="false">Afrikaans</string>
+    <string name="mt_albanian_0d12903f" formatted="false">Albanian</string>
+    <string name="mt_alignment_d66abafe" formatted="false">Alignment</string>
+    <string name="mt_all_75afe364" formatted="false">All</string>
+    <string name="mt_all_channels_ada7bc14" formatted="false">All channels</string>
+    <string name="mt_all_playback_clients_failed_07afd336" formatted="false">All playback clients failed</string>
+    <string name="mt_all_subscriptions_ddfb44f2" formatted="false">All subscriptions</string>
+    <string name="mt_all_watch_history_on_this_device_and_res_4ce4c9ec" formatted="false">All watch history on this device and resume positions will be deleted.</string>
+    <string name="mt_allow_install_from_unknown_apps_if_promp_ad7b3985" formatted="false">Allow install from unknown apps if prompted by Android TV</string>
+    <string name="mt_always_show_scrollbars_d3ed4d5c" formatted="false">Always show scrollbars</string>
+    <string name="mt_ambient_glow_disabled_on_low_ram_devices_93c18f49" formatted="false">Ambient glow disabled on low-RAM devices</string>
+    <string name="mt_ambient_mode_b3f541ce" formatted="false">Ambient mode</string>
+    <string name="mt_amharic_920a9a0a" formatted="false">Amharic</string>
+    <string name="mt_android_tv_will_open_the_system_confirma_31933f6c" formatted="false">Android TV will open the system confirmation dialog to install this update</string>
+    <string name="mt_annotations_469ced21" formatted="false">Annotations</string>
+    <string name="mt_app_language_be9be5ee" formatted="false">App language</string>
+    <string name="mt_appearance_31018b9f" formatted="false">Appearance</string>
+    <string name="mt_apply_ca77bbdb" formatted="false">Apply</string>
+    <string name="mt_arabic_d7e15c29" formatted="false">Arabic</string>
+    <string name="mt_argentina_cc75630e" formatted="false">Argentina</string>
+    <string name="mt_armenian_141651a2" formatted="false">Armenian</string>
+    <string name="mt_around_the_text_when_there_s_no_backgrou_d662d33b" formatted="false">Around the text when there\'s no background</string>
+    <string name="mt_arrow_key_seek_step_7a01b4bf" formatted="false">Arrow key seek step</string>
+    <string name="mt_ask_7cfd61b2" formatted="false">Ask</string>
+    <string name="mt_ask_before_skipping_11936960" formatted="false">Ask before skipping</string>
+    <string name="mt_aspect_ratio_3081a8a6" formatted="false">Aspect ratio</string>
+    <string name="mt_aspect_ratio_fill_633daee5" formatted="false">Aspect ratio: Fill</string>
+    <string name="mt_aspect_ratio_fit_7d59c563" formatted="false">Aspect ratio: Fit</string>
+    <string name="mt_aspect_ratio_zoom_9a5b54ef" formatted="false">Aspect ratio: Zoom</string>
+    <string name="mt_aspect_ratio_0_10e7a236" formatted="false">Aspect ratio: {0}</string>
+    <string name="mt_assamese_81a0f1bf" formatted="false">Assamese</string>
+    <string name="mt_audio_codec_6bc900d3" formatted="false">Audio codec</string>
+    <string name="mt_audio_only_dcb8af75" formatted="false">Audio only</string>
+    <string name="mt_audio_only_background_c07e3a3c" formatted="false">Audio only (background)</string>
+    <string name="mt_audio_only_mode_a5eb5e48" formatted="false">Audio only mode</string>
+    <string name="mt_audio_track_82d2f8ba" formatted="false">Audio track</string>
+    <string name="mt_audio_6bb370fd" formatted="false">"Audio, "</string>
+    <string name="mt_australia_65e98669" formatted="false">Australia</string>
+    <string name="mt_austria_d6661530" formatted="false">Austria</string>
+    <string name="mt_auto_126befb6" formatted="false">Auto</string>
+    <string name="mt_auto_copy_29b16c8e" formatted="false">Auto (copy)</string>
+    <string name="mt_auto_direct_a644126a" formatted="false">Auto (direct)</string>
+    <string name="mt_auto_recommended_a36d3194" formatted="false">Auto (recommended)</string>
+    <string name="mt_auto_skip_f5e70e89" formatted="false">Auto skip</string>
+    <string name="mt_auto_check_for_updates_c25d5c92" formatted="false">Auto-check for updates</string>
+    <string name="mt_auto_translate_9bba9581" formatted="false">Auto-translate</string>
+    <string name="mt_automatic_616a6784" formatted="false">Automatic</string>
+    <string name="mt_automatic_picture_in_picture_ad918289" formatted="false">Automatic picture-in-picture</string>
+    <string name="mt_autoplay_0af0c568" formatted="false">Autoplay</string>
+    <string name="mt_autoplay_next_video_00edd2f6" formatted="false">Autoplay next video</string>
+    <string name="mt_avoids_youtube_s_confirm_you_re_not_a_bo_0dc75dfc" formatted="false">Avoids YouTube\'s “confirm you\'re not a bot” check on flagged IPv6 networks</string>
+    <string name="mt_azerbaijani_fc4baa0f" formatted="false">Azerbaijani</string>
+    <string name="mt_back_c2954bc2" formatted="false">Back</string>
+    <string name="mt_backend_network_7f95491b" formatted="false">Backend &amp; network</string>
+    <string name="mt_background_bafc0abd" formatted="false">Background</string>
+    <string name="mt_background_color_7dfdc6f6" formatted="false">Background color</string>
+    <string name="mt_background_opacity_44c6e394" formatted="false">Background opacity</string>
+    <string name="mt_background_play_9f6a1915" formatted="false">Background play</string>
+    <string name="mt_backspace_6120d7cc" formatted="false">Backspace</string>
+    <string name="mt_backup_exported_successfully_d02d312b" formatted="false">Backup exported successfully</string>
+    <string name="mt_backup_imported_successfully_dbd1bb1e" formatted="false">Backup imported successfully</string>
+    <string name="mt_bangladesh_144748a4" formatted="false">Bangladesh</string>
+    <string name="mt_basque_9ffbd942" formatted="false">Basque</string>
+    <string name="mt_belarusian_68bd3e85" formatted="false">Belarusian</string>
+    <string name="mt_belgium_cabe18f6" formatted="false">Belgium</string>
+    <string name="mt_bengali_ef678bf9" formatted="false">Bengali</string>
+    <string name="mt_best_available_up_to_4k_large_files_acf31f1c" formatted="false">Best available (up to 4K, large files)</string>
+    <string name="mt_bitrate_478b4312" formatted="false">Bitrate</string>
+    <string name="mt_black_2b043744" formatted="false">Black</string>
+    <string name="mt_block_channel_hide_everywhere_16608874" formatted="false">Block channel (hide everywhere)</string>
+    <string name="mt_blocked_e378ac53" formatted="false">Blocked</string>
+    <string name="mt_blocked_channels_662001a9" formatted="false">Blocked channels</string>
+    <string name="mt_blocked_keywords_0f745c19" formatted="false">Blocked keywords</string>
+    <string name="mt_blue_e9dd1fed" formatted="false">Blue</string>
+    <string name="mt_blue_stats_for_nerds_0ead7a35" formatted="false">Blue: Stats for Nerds</string>
+    <string name="mt_bosnian_2fdf00e1" formatted="false">Bosnian</string>
+    <string name="mt_brazil_808bf777" formatted="false">Brazil</string>
+    <string name="mt_brighter_e8846fb6" formatted="false">Brighter</string>
+    <string name="mt_brightness_f884324a" formatted="false">Brightness</string>
+    <string name="mt_brightness_and_tint_with_preset_effects_aba2d795" formatted="false">Brightness and tint, with preset effects</string>
+    <string name="mt_browser_sign_in_disconnected_dac8871b" formatted="false">Browser sign-in disconnected</string>
+    <string name="mt_buffer_about_20_minutes_of_the_video_ins_688449bc" formatted="false">Buffer about 20 minutes of the video instead of 40 seconds, so it keeps playing through a slow connection. Uses more memory; applies from the next video</string>
+    <string name="mt_buffer_health_fc96a913" formatted="false">Buffer health</string>
+    <string name="mt_buffer_the_start_of_this_many_videos_ahe_13217415" formatted="false">Buffer the start of this many videos ahead of playback</string>
+    <string name="mt_buffered_data_bb0498ce" formatted="false">Buffered data</string>
+    <string name="mt_bulgarian_d24bf776" formatted="false">Bulgarian</string>
+    <string name="mt_burmese_52f5e768" formatted="false">Burmese</string>
+    <string name="mt_button_to_skip_to_the_most_replayed_part_4d9cd9b3" formatted="false">Button to skip to the most replayed part</string>
+    <string name="mt_cc_75da11a3" formatted="false">CC</string>
+    <string name="mt_canada_5cf10bfb" formatted="false">Canada</string>
+    <string name="mt_cancel_35afca3b" formatted="false">Cancel</string>
+    <string name="mt_cancel_download_e2b90c4d" formatted="false">Cancel download</string>
+    <string name="mt_cancelled_a62b09bc" formatted="false">Cancelled</string>
+    <string name="mt_caption_alignment_a310cce8" formatted="false">Caption alignment</string>
+    <string name="mt_caption_background_41e49133" formatted="false">Caption background</string>
+    <string name="mt_caption_color_6a8bafce" formatted="false">Caption color</string>
+    <string name="mt_caption_font_9faa6ca6" formatted="false">Caption font</string>
+    <string name="mt_caption_language_3d925861" formatted="false">Caption language</string>
+    <string name="mt_caption_opacity_dbf5064c" formatted="false">Caption opacity</string>
+    <string name="mt_caption_size_d08be196" formatted="false">Caption size</string>
+    <string name="mt_captions_6ae821c2" formatted="false">Captions</string>
+    <string name="mt_captions_look_like_this_0aa333d8" formatted="false">Captions look like this</string>
+    <string name="mt_captions_off_7369f863" formatted="false">Captions off</string>
+    <string name="mt_captions_on_da77a2ff" formatted="false">Captions on</string>
+    <string name="mt_captions_on_by_default_67003a99" formatted="false">Captions on by default</string>
+    <string name="mt_cast_over_lan_ce1f466b" formatted="false">Cast over LAN</string>
+    <string name="mt_casual_52b3faa4" formatted="false">Casual</string>
+    <string name="mt_catalan_9faffb3d" formatted="false">Catalan</string>
+    <string name="mt_center_4b9fbea4" formatted="false">Center</string>
+    <string name="mt_change_folder_bae81eb3" formatted="false">Change folder</string>
+    <string name="mt_changelog_b3dc8779" formatted="false">Changelog</string>
+    <string name="mt_changelog_and_downloads_on_github_6506cb55" formatted="false">Changelog and downloads on GitHub</string>
+    <string name="mt_channel_655d8a44" formatted="false">Channel</string>
+    <string name="mt_channel_blocked_manage_in_settings_conte_4e1ec031" formatted="false">Channel blocked. Manage in Settings → Content filters</string>
+    <string name="mt_channel_handle_unknown_ae4c2ecc" formatted="false">Channel handle unknown</string>
+    <string name="mt_channels_c9409495" formatted="false">Channels</string>
+    <string name="mt_channels_stay_subscribed_2b8f1448" formatted="false">Channels stay subscribed.</string>
+    <string name="mt_chapters_fae19813" formatted="false">Chapters</string>
+    <string name="mt_character_edge_71f12685" formatted="false">Character edge</string>
+    <string name="mt_character_edge_style_d32d4b60" formatted="false">Character edge style</string>
+    <string name="mt_chat_has_ended_a9d634db" formatted="false">Chat has ended</string>
+    <string name="mt_chat_3302dd17" formatted="false">Chat…</string>
+    <string name="mt_check_for_updates_70ad7706" formatted="false">Check for updates</string>
+    <string name="mt_check_for_updates_at_startup_de34994a" formatted="false">Check for updates at startup</string>
+    <string name="mt_checking_732bdad5" formatted="false">Checking…</string>
+    <string name="mt_checks_at_most_once_every_6_hours_c4ad1a7b" formatted="false">Checks at most once every 6 hours</string>
+    <string name="mt_checksum_mismatch_update_rejected_90ac4f33" formatted="false">Checksum mismatch — update rejected</string>
+    <string name="mt_chile_8cd5f96a" formatted="false">Chile</string>
+    <string name="mt_china_94da8330" formatted="false">China</string>
+    <string name="mt_chinese_hong_kong_42f88772" formatted="false">Chinese (Hong Kong)</string>
+    <string name="mt_chinese_simplified_cd221289" formatted="false">Chinese (Simplified)</string>
+    <string name="mt_chinese_traditional_5e8a39e8" formatted="false">Chinese (Traditional)</string>
+    <string name="mt_choose_freetube_s_settings_db_f4955e55" formatted="false">Choose FreeTube\'s settings.db</string>
+    <string name="mt_choose_file_6497cbd0" formatted="false">Choose file…</string>
+    <string name="mt_clear_04a57fc2" formatted="false">Clear</string>
+    <string name="mt_clear_all_watch_history_0dfb3c42" formatted="false">Clear all watch history</string>
+    <string name="mt_clear_list_9bdec7d2" formatted="false">Clear list</string>
+    <string name="mt_clear_search_5a13e946" formatted="false">Clear search</string>
+    <string name="mt_clear_search_history_1f2a2e12" formatted="false">Clear search history</string>
+    <string name="mt_clear_watch_history_10b26f61" formatted="false">Clear watch history</string>
+    <string name="mt_clear_watch_history_a6e550fa" formatted="false">Clear watch history?</string>
+    <string name="mt_close_cd86acc3" formatted="false">Close</string>
+    <string name="mt_code_expires_in_0_6c5f42d9" formatted="false">Code expires in {0}</string>
+    <string name="mt_colombia_dae90f8f" formatted="false">Colombia</string>
+    <string name="mt_color_e5b43cf8" formatted="false">Color</string>
+    <string name="mt_comfortable_26c74a8f" formatted="false">Comfortable</string>
+    <string name="mt_comment_posted_3e80b39d" formatted="false">Comment posted</string>
+    <string name="mt_comments_52582af7" formatted="false">Comments</string>
+    <string name="mt_comments_appear_here_as_the_video_reache_a506d3a4" formatted="false">Comments appear here as the video reaches the moment they mention ({0} so far).</string>
+    <string name="mt_comments_are_turned_off_853de766" formatted="false">Comments are turned off.</string>
+    <string name="mt_compact_b89ead86" formatted="false">Compact</string>
+    <string name="mt_confirm_a183c9ef" formatted="false">Confirm</string>
+    <string name="mt_confirm_clear_history_8d66abe6" formatted="false">Confirm clear history</string>
+    <string name="mt_confirm_reset_settings_3edfdba5" formatted="false">Confirm reset settings</string>
+    <string name="mt_connect_db89a899" formatted="false">Connect</string>
+    <string name="mt_connect_to_post_comments_dcdef0ae" formatted="false">Connect to post comments</string>
+    <string name="mt_connect_your_youtube_history_940ea545" formatted="false">Connect your YouTube history</string>
+    <string name="mt_connected_accounts_9d1dc094" formatted="false">Connected accounts</string>
+    <string name="mt_connected_as_0_videos_you_watch_here_sho_6bdac7e0" formatted="false">Connected as {0}. Videos you watch here show in your YouTube history and resume where you stopped on your other devices</string>
+    <string name="mt_connected_as_0_what_you_watch_now_shows__d26e3727" formatted="false">Connected as {0}. What you watch now shows in your YouTube history.</string>
+    <string name="mt_connection_speed_d69ff186" formatted="false">Connection speed</string>
+    <string name="mt_content_filters_420d3469" formatted="false">Content filters</string>
+    <string name="mt_controls_shade_3c53f8fa" formatted="false">Controls shade</string>
+    <string name="mt_cool_706a76dc" formatted="false">Cool</string>
+    <string name="mt_copied_to_clipboard_bd385078" formatted="false">Copied to clipboard</string>
+    <string name="mt_copy_658f3664" formatted="false">Copy</string>
+    <string name="mt_copy_all_text_12f9370e" formatted="false">Copy all text</string>
+    <string name="mt_copy_channel_link_57193241" formatted="false">Copy channel link</string>
+    <string name="mt_copy_channel_name_18aad15e" formatted="false">Copy channel name</string>
+    <string name="mt_copy_debug_info_733121d9" formatted="false">Copy debug info</string>
+    <string name="mt_copy_embed_code_0813fa9a" formatted="false">Copy embed code</string>
+    <string name="mt_copy_link_23f990dc" formatted="false">Copy link</string>
+    <string name="mt_copy_link_0_cf0db6de" formatted="false">Copy link {0}</string>
+    <string name="mt_copy_link_0_ea64a868" formatted="false">Copy link {0}…</string>
+    <string name="mt_copy_title_160bc38a" formatted="false">Copy title</string>
+    <string name="mt_copy_video_url_973d326e" formatted="false">Copy video URL</string>
+    <string name="mt_copy_video_url_at_current_time_446b1adf" formatted="false">Copy video URL at current time</string>
+    <string name="mt_could_not_check_for_updates_0_ac123616" formatted="false">Could not check for updates: {0}</string>
+    <string name="mt_could_not_check_0_70586ed9" formatted="false">Could not check: {0}</string>
+    <string name="mt_could_not_delete_0_6726a4ca" formatted="false">Could not delete: {0}</string>
+    <string name="mt_could_not_load_captions_7fb64118" formatted="false">Could not load captions</string>
+    <string name="mt_could_not_load_chat_retrying_0dbe9e0f" formatted="false">Could not load chat, retrying…</string>
+    <string name="mt_could_not_load_comments_0_8abd186b" formatted="false">Could not load comments: {0}</string>
+    <string name="mt_could_not_load_video_details_0_9db238bc" formatted="false">Could not load video details: {0}</string>
+    <string name="mt_could_not_load_your_youtube_history_cdd87b75" formatted="false">Could not load your YouTube history</string>
+    <string name="mt_could_not_load_your_youtube_playlists_0_0d8afdfa" formatted="false">Could not load your YouTube playlists: {0}</string>
+    <string name="mt_could_not_open_link_0_f0b69e41" formatted="false">Could not open link: {0}</string>
+    <string name="mt_could_not_open_your_channel_d0be2333" formatted="false">Could not open your channel</string>
+    <string name="mt_could_not_play_this_video_0_2ad246ea" formatted="false">Could not play this video: {0}</string>
+    <string name="mt_could_not_start_the_installer_0_67569338" formatted="false">Could not start the installer: {0}</string>
+    <string name="mt_couldn_t_connect_to_the_local_network_fba6d930" formatted="false">Couldn\'t connect to the local network</string>
+    <string name="mt_couldn_t_load_stats_0_a0bd1432" formatted="false">Couldn\'t load stats: {0}</string>
+    <string name="mt_couldn_t_open_a_video_player_0_fb763c76" formatted="false">Couldn\'t open a video player: {0}</string>
+    <string name="mt_couldn_t_post_the_comment_554fe935" formatted="false">Couldn\'t post the comment</string>
+    <string name="mt_couldn_t_reach_youtube_check_your_connec_4265e6ae" formatted="false">Couldn\'t reach YouTube. Check your connection.</string>
+    <string name="mt_couldn_t_remove_it_from_youtube_0_7545c139" formatted="false">Couldn\'t remove it from YouTube: {0}</string>
+    <string name="mt_couldn_t_remove_the_video_from_your_yout_1d65364f" formatted="false">Couldn\'t remove the video from your YouTube playlist</string>
+    <string name="mt_couldn_t_remove_the_watched_videos_on_yo_0e0df276" formatted="false">Couldn\'t remove the watched videos on your YouTube account</string>
+    <string name="mt_couldn_t_save_to_that_youtube_playlist_4a7d435b" formatted="false">Couldn\'t save to that YouTube playlist</string>
+    <string name="mt_couldn_t_update_youtube_favorites_12673140" formatted="false">Couldn\'t update YouTube Favorites</string>
+    <string name="mt_couldn_t_update_the_rating_on_your_youtu_7d6950c2" formatted="false">Couldn\'t update the rating on your YouTube account</string>
+    <string name="mt_couldn_t_update_the_reaction_4fcc1c7e" formatted="false">Couldn\'t update the reaction</string>
+    <string name="mt_couldn_t_update_the_subscription_on_your_db9ff936" formatted="false">Couldn\'t update the subscription on your YouTube account</string>
+    <string name="mt_courses_11713f51" formatted="false">Courses</string>
+    <string name="mt_create_990de47d" formatted="false">Create</string>
+    <string name="mt_create_new_playlist_a9e8558b" formatted="false">Create new playlist</string>
+    <string name="mt_creative_commons_5cf11296" formatted="false">Creative Commons</string>
+    <string name="mt_croatian_cd583db0" formatted="false">Croatian</string>
+    <string name="mt_crop_the_black_bars_of_letterboxed_films_881e43ec" formatted="false">Crop the black bars of letterboxed films to fill an ultrawide screen, or zoom the picture. Z changes it while watching</string>
+    <string name="mt_current_version_0_d91a12f2" formatted="false">Current version: {0}</string>
+    <string name="mt_custom_9525b78e" formatted="false">Custom</string>
+    <string name="mt_custom_oauth_client_id_6ef3af39" formatted="false">Custom OAuth client ID</string>
+    <string name="mt_custom_oauth_client_secret_e3548c38" formatted="false">Custom OAuth client secret</string>
+    <string name="mt_cyan_c98f325a" formatted="false">Cyan</string>
+    <string name="mt_czech_3342300c" formatted="false">Czech</string>
+    <string name="mt_czechia_8eff62ba" formatted="false">Czechia</string>
+    <string name="mt_danish_003478b8" formatted="false">Danish</string>
+    <string name="mt_dark_45570065" formatted="false">Dark</string>
+    <string name="mt_darker_58afb376" formatted="false">Darker</string>
+    <string name="mt_dearrow_thumbnails_e7eefe04" formatted="false">DeArrow thumbnails</string>
+    <string name="mt_dearrow_titles_51905486" formatted="false">DeArrow titles</string>
+    <string name="mt_decrease_playback_speed_6bdc10e5" formatted="false">Decrease playback speed</string>
+    <string name="mt_default_19dc307e" formatted="false">Default</string>
+    <string name="mt_default_format_672219d9" formatted="false">Default format</string>
+    <string name="mt_default_quality_6608bea7" formatted="false">Default quality</string>
+    <string name="mt_default_speed_dba5e11d" formatted="false">Default speed</string>
+    <string name="mt_default_view_fe1042f3" formatted="false">Default view</string>
+    <string name="mt_delete_5797ea6a" formatted="false">Delete</string>
+    <string name="mt_delete_file_c8612678" formatted="false">Delete file</string>
+    <string name="mt_delete_from_disk_6d9ad2db" formatted="false">Delete from disk</string>
+    <string name="mt_delete_playlist_18de6225" formatted="false">Delete playlist?</string>
+    <string name="mt_delete_profile_981e9b03" formatted="false">Delete profile</string>
+    <string name="mt_delete_profile_b42e5f74" formatted="false">Delete profile?</string>
+    <string name="mt_deleted_from_disk_015aed7b" formatted="false">Deleted from disk</string>
+    <string name="mt_denmark_43d25c7d" formatted="false">Denmark</string>
+    <string name="mt_density_e00d253b" formatted="false">Density</string>
+    <string name="mt_description_66de7a09" formatted="false">Description</string>
+    <string name="mt_detected_yt_dlp_0_ad0c9adf" formatted="false">Detected yt-dlp {0}</string>
+    <string name="mt_disabled_bfce9925" formatted="false">Disabled</string>
+    <string name="mt_disconnect_da84790b" formatted="false">Disconnect</string>
+    <string name="mt_dislike_becc6c74" formatted="false">Dislike</string>
+    <string name="mt_dislike_saved_locally_sign_in_to_sync_wi_189a8d30" formatted="false">Dislike saved locally. Sign in to sync with YouTube</string>
+    <string name="mt_display_the_title_in_the_upper_left_corn_074b9f50" formatted="false">Display the title in the upper-left corner of the player</string>
+    <string name="mt_don_t_recommend_channel_ff85c4e0" formatted="false">Don\'t recommend channel</string>
+    <string name="mt_done_8dd31791" formatted="false">Done</string>
+    <string name="mt_downgrade_blocked_installed_version_is_n_9e911ba7" formatted="false">Downgrade blocked — installed version is newer</string>
+    <string name="mt_download_6964bb19" formatted="false">Download</string>
+    <string name="mt_download_install_06751be0" formatted="false">Download &amp; install</string>
+    <string name="mt_download_360p_2eb1e87a" formatted="false">Download 360p</string>
+    <string name="mt_download_cancelled_1a8bdbe2" formatted="false">Download cancelled</string>
+    <string name="mt_download_cancelled_by_user_aa1aee6a" formatted="false">Download cancelled by user</string>
+    <string name="mt_download_folder_083d3cdf" formatted="false">Download folder</string>
+    <string name="mt_download_size_0_091c931a" formatted="false">Download size: {0}</string>
+    <string name="mt_downloaded_36a229f0" formatted="false">Downloaded</string>
+    <string name="mt_downloading_ffmpeg_443c7efa" formatted="false">Downloading FFmpeg…</string>
+    <string name="mt_downloading_yt_dlp_2d01f581" formatted="false">Downloading yt-dlp…</string>
+    <string name="mt_downloading_0_videos_0f73988f" formatted="false">Downloading {0} videos</string>
+    <string name="mt_downloading_0_aeaed2fe" formatted="false">Downloading “{0}”</string>
+    <string name="mt_downloading_619b86b3" formatted="false">Downloading…</string>
+    <string name="mt_downloading_0_d0f74ac8" formatted="false">Downloading… {0}%</string>
+    <string name="mt_downloads_539307de" formatted="false">Downloads</string>
+    <string name="mt_downvote_6ebbc985" formatted="false">Downvote</string>
+    <string name="mt_drop_shadow_322f0f40" formatted="false">Drop shadow</string>
+    <string name="mt_dropped_frames_55812695" formatted="false">Dropped frames</string>
+    <string name="mt_duration_d4c7492d" formatted="false">Duration</string>
+    <string name="mt_dutch_b297e9d1" formatted="false">Dutch</string>
+    <string name="mt_edge_navigation_buttons_1210372b" formatted="false">Edge navigation buttons</string>
+    <string name="mt_egypt_d7e1af08" formatted="false">Egypt</string>
+    <string name="mt_enable_sponsorblock_3af2f9c5" formatted="false">Enable SponsorBlock</string>
+    <string name="mt_enabled_9c86e43e" formatted="false">Enabled</string>
+    <string name="mt_end_of_short_a3e01cad" formatted="false">End of Short</string>
+    <string name="mt_end_of_video_684ac2e4" formatted="false">End of video</string>
+    <string name="mt_endcards_credits_eb5be7c4" formatted="false">Endcards/Credits</string>
+    <string name="mt_english_india_cab8c0c1" formatted="false">English (India)</string>
+    <string name="mt_english_uk_de61ffbe" formatted="false">English (UK)</string>
+    <string name="mt_english_us_de4e7806" formatted="false">English (US)</string>
+    <string name="mt_enhanced_bitrate_9200a1c2" formatted="false">Enhanced bitrate</string>
+    <string name="mt_enter_a_github_repository_owner_repo_in__82229032" formatted="false">Enter a GitHub repository (owner/repo) in Settings to check for updates</string>
+    <string name="mt_equalizer_c5394f8f" formatted="false">Equalizer</string>
+    <string name="mt_error_details_d9f1dd53" formatted="false">Error details</string>
+    <string name="mt_estonian_269c219a" formatted="false">Estonian</string>
+    <string name="mt_exclusive_access_bbf5ff8f" formatted="false">Exclusive Access</string>
+    <string name="mt_exclusive_access_ce9ac26f" formatted="false">Exclusive access</string>
+    <string name="mt_exit_34ce44a5" formatted="false">Exit</string>
+    <string name="mt_exit_mytube_3c57d198" formatted="false">Exit MyTube?</string>
+    <string name="mt_exit_full_screen_89a3a062" formatted="false">Exit full screen</string>
+    <string name="mt_exit_full_window_affa9f52" formatted="false">Exit full window</string>
+    <string name="mt_explore_4d9eb2dc" formatted="false">Explore</string>
+    <string name="mt_export_backup_json_f18257e0" formatted="false">Export backup (JSON)</string>
+    <string name="mt_export_failed_storage_picker_unavailable_c08c1f71" formatted="false">Export failed: storage picker unavailable</string>
+    <string name="mt_export_failed_0_cd5fcde4" formatted="false">Export failed: {0}</string>
+    <string name="mt_export_full_backup_281bdfbe" formatted="false">Export full backup</string>
+    <string name="mt_export_subscriptions_newpipe_json_10837d78" formatted="false">Export subscriptions (NewPipe JSON)</string>
+    <string name="mt_export_subscriptions_opml_6e0476e2" formatted="false">Export subscriptions (OPML)</string>
+    <string name="mt_export_subscriptions_youtube_csv_b80f2415" formatted="false">Export subscriptions (YouTube CSV)</string>
+    <string name="mt_exported_to_0_df28bf35" formatted="false">Exported to {0}</string>
+    <string name="mt_export_c97fccaf" formatted="false">Export…</string>
+    <string name="mt_external_player_5b9464e7" formatted="false">External player</string>
+    <string name="mt_extra_large_85a06546" formatted="false">Extra large</string>
+    <string name="mt_extra_request_per_channel_93bebf80" formatted="false">Extra request per channel</string>
+    <string name="mt_features_fc7112ca" formatted="false">FEATURES</string>
+    <string name="mt_ffmpeg_download_failed_0_fae9ddeb" formatted="false">FFmpeg download failed: {0}</string>
+    <string name="mt_ffmpeg_is_ready_9d206ef7" formatted="false">FFmpeg is ready</string>
+    <string name="mt_failed_to_load_shorts_ce06a812" formatted="false">Failed to load Shorts</string>
+    <string name="mt_failed_to_load_channel_649f3504" formatted="false">Failed to load channel</string>
+    <string name="mt_failed_to_load_home_feed_99ed9eb2" formatted="false">Failed to load home feed</string>
+    <string name="mt_failed_to_load_playlist_e374514b" formatted="false">Failed to load playlist</string>
+    <string name="mt_failed_to_load_search_results_5ffb5383" formatted="false">Failed to load search results</string>
+    <string name="mt_failed_0_5b472700" formatted="false">Failed: {0}</string>
+    <string name="mt_fashion_beauty_5c0bc52b" formatted="false">Fashion &amp; Beauty</string>
+    <string name="mt_favorites_7c2c53ba" formatted="false">Favorites</string>
+    <string name="mt_feed_source_27003c9a" formatted="false">Feed source</string>
+    <string name="mt_file_missing_a71b41fb" formatted="false">File missing</string>
+    <string name="mt_file_name_b0672212" formatted="false">File name</string>
+    <string name="mt_file_not_found_moved_or_deleted_7710a1de" formatted="false">File not found (moved or deleted)</string>
+    <string name="mt_filipino_6e45d253" formatted="false">Filipino</string>
+    <string name="mt_fill_the_window_d7e1fb19" formatted="false">Fill the window</string>
+    <string name="mt_filler_190c2cdf" formatted="false">Filler</string>
+    <string name="mt_filler_tangent_3772a37a" formatted="false">Filler Tangent</string>
+    <string name="mt_filter_channels_1cee2ae5" formatted="false">Filter channels</string>
+    <string name="mt_filters_0b3aa6ec" formatted="false">Filters</string>
+    <string name="mt_filters_active_48334fbd" formatted="false">Filters (active)</string>
+    <string name="mt_finishing_1bd433d8" formatted="false">Finishing…</string>
+    <string name="mt_finland_4fd0e643" formatted="false">Finland</string>
+    <string name="mt_finnish_f1231814" formatted="false">Finnish</string>
+    <string name="mt_font_color_19a21147" formatted="false">Font color</string>
+    <string name="mt_font_family_693b33a0" formatted="false">Font family</string>
+    <string name="mt_font_opacity_1977b545" formatted="false">Font opacity</string>
+    <string name="mt_font_size_3248ef01" formatted="false">Font size</string>
+    <string name="mt_for_rss_readers_92738d1c" formatted="false">For RSS readers</string>
+    <string name="mt_for_you_7d50e03b" formatted="false">For you</string>
+    <string name="mt_force_ipv4_for_new_requests_turn_this_of_db242c2b" formatted="false">Force IPv4 for new requests. Turn this off if YouTube flags your IPv4 connection.</string>
+    <string name="mt_force_original_audio_eb1fc165" formatted="false">Force original audio</string>
+    <string name="mt_frames_f03e266f" formatted="false">Frames</string>
+    <string name="mt_france_7b2e4bba" formatted="false">France</string>
+    <string name="mt_french_7cbd6ca5" formatted="false">French</string>
+    <string name="mt_french_canada_934c0f46" formatted="false">French (Canada)</string>
+    <string name="mt_full_7fa5ff5c" formatted="false">Full</string>
+    <string name="mt_full_screen_4edbbee0" formatted="false">Full screen</string>
+    <string name="mt_full_resolution_rendering_a7abdd59" formatted="false">Full-resolution rendering</string>
+    <string name="mt_galician_a7f388f5" formatted="false">Galician</string>
+    <string name="mt_gaming_c17bd710" formatted="false">Gaming</string>
+    <string name="mt_general_5561fd0b" formatted="false">General</string>
+    <string name="mt_generate_c75562b2" formatted="false">Generate</string>
+    <string name="mt_generate_new_code_3e14c575" formatted="false">Generate new code</string>
+    <string name="mt_georgian_e356f793" formatted="false">Georgian</string>
+    <string name="mt_german_11100833" formatted="false">German</string>
+    <string name="mt_germany_263d0c7e" formatted="false">Germany</string>
+    <string name="mt_get_ffmpeg_0_7384fc79" formatted="false">Get FFmpeg ({0})</string>
+    <string name="mt_get_yt_dlp_0_8a9a1fa8" formatted="false">Get yt-dlp ({0})</string>
+    <string name="mt_getting_a_code_0e16cb35" formatted="false">Getting a code…</string>
+    <string name="mt_getting_video_info_e4ea54fa" formatted="false">Getting video info…</string>
+    <string name="mt_github_repository_owner_repo_1fa50f25" formatted="false">GitHub repository (owner/repo)</string>
+    <string name="mt_glide_the_page_after_each_mouse_wheel_no_228c0580" formatted="false">Glide the page after each mouse-wheel notch or scroll key. Turn off if the motion is uncomfortable</string>
+    <string name="mt_google_opened_in_your_browser_with_this__2b5f7f82" formatted="false">Google opened in your browser with this code filled in. Pick your account and allow access.</string>
+    <string name="mt_gradient_behind_the_player_controls_612c5161" formatted="false">Gradient behind the player controls</string>
+    <string name="mt_greece_cbef70fa" formatted="false">Greece</string>
+    <string name="mt_greek_a653c2a3" formatted="false">Greek</string>
+    <string name="mt_green_a953c75c" formatted="false">Green</string>
+    <string name="mt_green_quick_settings_0fd48146" formatted="false">Green: Quick settings</string>
+    <string name="mt_grid_columns_18fbc6ce" formatted="false">Grid columns</string>
+    <string name="mt_group_videos_by_day_5d39d7f7" formatted="false">Group videos by day</string>
+    <string name="mt_gujarati_174565e6" formatted="false">Gujarati</string>
+    <string name="mt_hdr_4190f301" formatted="false">HDR</string>
+    <string name="mt_hardware_decoder_544d985d" formatted="false">Hardware decoder</string>
+    <string name="mt_hardware_decoding_c4d627f6" formatted="false">Hardware decoding</string>
+    <string name="mt_heat_line_above_the_seek_bar_c9970c3a" formatted="false">Heat line above the seek bar</string>
+    <string name="mt_hebrew_4374575e" formatted="false">Hebrew</string>
+    <string name="mt_hidden_videos_946dbeaf" formatted="false">Hidden videos</string>
+    <string name="mt_hide_explore_trending_098c845c" formatted="false">Hide Explore / trending</string>
+    <string name="mt_hide_home_feed_f365ef00" formatted="false">Hide Home feed</string>
+    <string name="mt_hide_shorts_a1f721e4" formatted="false">Hide Shorts</string>
+    <string name="mt_hide_channel_avatars_6f4c6b10" formatted="false">Hide channel avatars</string>
+    <string name="mt_hide_chapters_cc2b84f9" formatted="false">Hide chapters</string>
+    <string name="mt_hide_comments_37919ed9" formatted="false">Hide comments</string>
+    <string name="mt_hide_controls_after_c041938b" formatted="false">Hide controls after</string>
+    <string name="mt_hide_description_b0ea2e9b" formatted="false">Hide description</string>
+    <string name="mt_hide_live_streams_5aa4f88c" formatted="false">Hide live streams</string>
+    <string name="mt_hide_local_playlists_in_the_save_to_play_6e701477" formatted="false">Hide local playlists in the Save to playlist menu when signed in</string>
+    <string name="mt_hide_members_only_videos_efeda835" formatted="false">Hide members-only videos</string>
+    <string name="mt_hide_related_videos_a0cc92d2" formatted="false">Hide related videos</string>
+    <string name="mt_hide_stats_for_nerds_9f1faf4d" formatted="false">Hide stats for nerds</string>
+    <string name="mt_hide_subscriber_counts_a7d14cc3" formatted="false">Hide subscriber counts</string>
+    <string name="mt_hide_upcoming_premieres_9e4fe378" formatted="false">Hide upcoming / premieres</string>
+    <string name="mt_hide_video_a0c67faa" formatted="false">Hide video</string>
+    <string name="mt_hide_view_counts_4b1ca282" formatted="false">Hide view counts</string>
+    <string name="mt_hide_watched_d26385ef" formatted="false">Hide watched</string>
+    <string name="mt_hide_watched_videos_in_feeds_e3c0f431" formatted="false">Hide watched videos in feeds</string>
+    <string name="mt_higher_quality_downloads_use_yt_dlp_3b1609b7" formatted="false">Higher quality downloads use yt-dlp</string>
+    <string name="mt_highlight_eaf105c7" formatted="false">Highlight</string>
+    <string name="mt_hindi_a2cb55b3" formatted="false">Hindi</string>
+    <string name="mt_history_7d96597f" formatted="false">History</string>
+    <string name="mt_hold_ok_for_2_speed_ac8c809b" formatted="false">Hold OK for 2× speed</string>
+    <string name="mt_home_52f50eae" formatted="false">Home</string>
+    <string name="mt_hong_kong_3dac1134" formatted="false">Hong Kong</string>
+    <string name="mt_hook_greetings_be36c859" formatted="false">Hook/Greetings</string>
+    <string name="mt_hue_4617faf9" formatted="false">Hue</string>
+    <string name="mt_hungarian_8099edda" formatted="false">Hungarian</string>
+    <string name="mt_hungary_d1845e81" formatted="false">Hungary</string>
+    <string name="mt_icelandic_494589a5" formatted="false">Icelandic</string>
+    <string name="mt_if_google_says_the_browser_or_app_may_no_4a162a4c" formatted="false">If Google says the browser or app may not be secure, use a cookies.txt file exported from a browser where you\'re signed in.</string>
+    <string name="mt_ignore_c4542563" formatted="false">Ignore</string>
+    <string name="mt_import_573e0af4" formatted="false">Import</string>
+    <string name="mt_import_export_0b963d61" formatted="false">Import / export</string>
+    <string name="mt_import_backup_json_54a3b0a7" formatted="false">Import backup (JSON)</string>
+    <string name="mt_import_failed_file_picker_unavailable_496e8c63" formatted="false">Import failed: file picker unavailable</string>
+    <string name="mt_import_failed_0_cfde30ef" formatted="false">Import failed: {0}</string>
+    <string name="mt_import_from_freetube_ddbc7af0" formatted="false">Import from FreeTube</string>
+    <string name="mt_import_from_json_text_269715c1" formatted="false">Import from JSON text</string>
+    <string name="mt_import_from_file_9d558bba" formatted="false">Import from file</string>
+    <string name="mt_import_subscriptions_78baeaa2" formatted="false">Import subscriptions</string>
+    <string name="mt_imported_0_blocked_channels_e7b76215" formatted="false">Imported {0} blocked channels</string>
+    <string name="mt_imported_0_subscriptions_1_history_entri_44fa6f33" formatted="false">Imported {0} subscriptions, {1} history entries, {2} playlists</string>
+    <string name="mt_imported_0_subscriptions_1_history_entri_7e5d1bbf" formatted="false">Imported {0} subscriptions, {1} history entries, {2} playlists ({3} videos)</string>
+    <string name="mt_in_profile_68e57f97" formatted="false">In profile</string>
+    <string name="mt_in_the_browser_open_your_youtube_profile_dd905916" formatted="false">In the browser, open your YouTube profile menu and choose the channel for your watch history.</string>
+    <string name="mt_include_shorts_in_feed_c1695927" formatted="false">Include Shorts in feed</string>
+    <string name="mt_include_live_streams_in_feed_3078e54f" formatted="false">Include live streams in feed</string>
+    <string name="mt_include_pre_releases_74bef033" formatted="false">Include pre-releases</string>
+    <string name="mt_incognito_ed905099" formatted="false">Incognito</string>
+    <string name="mt_incognito_mode_is_off_4d99d591" formatted="false">Incognito mode is off</string>
+    <string name="mt_incognito_mode_is_on_fa3ac615" formatted="false">Incognito mode is on</string>
+    <string name="mt_increase_playback_speed_1c434959" formatted="false">Increase playback speed</string>
+    <string name="mt_india_9dbd062c" formatted="false">India</string>
+    <string name="mt_indonesia_49323ae9" formatted="false">Indonesia</string>
+    <string name="mt_indonesian_c1122285" formatted="false">Indonesian</string>
+    <string name="mt_install_cancelled_by_user_422af72b" formatted="false">Install cancelled by user</string>
+    <string name="mt_install_update_a04e1f01" formatted="false">Install update</string>
+    <string name="mt_installed_0_downloads_in_every_quality_w_7a8f1b17" formatted="false">Installed ({0}). Downloads in every quality, with SponsorBlock chapters</string>
+    <string name="mt_installed_joins_the_video_and_audio_of_d_12c50349" formatted="false">Installed. Joins the video and audio of downloads above 360p</string>
+    <string name="mt_installing_735b4aaa" formatted="false">Installing…</string>
+    <string name="mt_interaction_reminder_7c6ca9f3" formatted="false">Interaction Reminder</string>
+    <string name="mt_interaction_reminder_2ca358d3" formatted="false">Interaction reminder</string>
+    <string name="mt_interface_size_f3ba6d21" formatted="false">Interface size</string>
+    <string name="mt_intermission_intro_f7416cf0" formatted="false">Intermission/Intro</string>
+    <string name="mt_intro_d3f90251" formatted="false">Intro</string>
+    <string name="mt_invalid_youtube_link_2eae4747" formatted="false">Invalid YouTube link</string>
+    <string name="mt_invalid_backup_file_0146073c" formatted="false">Invalid backup file</string>
+    <string name="mt_invalid_repository_format_use_owner_repo_feb06ad4" formatted="false">Invalid repository format. Use owner/repo</string>
+    <string name="mt_invalid_update_url_https_github_release__7b65f735" formatted="false">Invalid update URL (HTTPS GitHub release required)</string>
+    <string name="mt_ireland_1578db1c" formatted="false">Ireland</string>
+    <string name="mt_israel_81a94e85" formatted="false">Israel</string>
+    <string name="mt_italian_f039952b" formatted="false">Italian</string>
+    <string name="mt_italy_3415f00c" formatted="false">Italy</string>
+    <string name="mt_japan_a28f44fb" formatted="false">Japan</string>
+    <string name="mt_japanese_940c2e0a" formatted="false">Japanese</string>
+    <string name="mt_java_heap_81cfc989" formatted="false">Java heap</string>
+    <string name="mt_jump_ahead_c528ec0c" formatted="false">Jump ahead</string>
+    <string name="mt_jump_to_chapter_8d2bce27" formatted="false">Jump to chapter</string>
+    <string name="mt_jump_to_highlight_7ccb21ba" formatted="false">Jump to highlight</string>
+    <string name="mt_kannada_2b4717df" formatted="false">Kannada</string>
+    <string name="mt_kazakh_0c0c9d6b" formatted="false">Kazakh</string>
+    <string name="mt_keep_playing_in_the_mini_player_after_yo_d7ddd64b" formatted="false">Keep playing in the mini player after you leave a video page or close its tab. Off: stop playback.</string>
+    <string name="mt_keep_playing_when_the_window_is_minimize_42fa4697" formatted="false">Keep playing when the window is minimized (off: pause, resume on restore)</string>
+    <string name="mt_keep_recommendations_off_home_until_you__520244fe" formatted="false">Keep recommendations off Home until you select a category</string>
+    <string name="mt_keep_watching_88bc8195" formatted="false">Keep watching</string>
+    <string name="mt_keep_your_phone_on_the_same_wi_fi_networ_0244431f" formatted="false">Keep your phone on the same Wi-Fi network as this TV</string>
+    <string name="mt_kenya_58c8bfc3" formatted="false">Kenya</string>
+    <string name="mt_kept_on_this_computer_and_in_your_youtub_8247ae59" formatted="false">Kept on this computer, and in your YouTube history when connected in General</string>
+    <string name="mt_khmer_155802ca" formatted="false">Khmer</string>
+    <string name="mt_korean_ad70bf21" formatted="false">Korean</string>
+    <string name="mt_kyrgyz_1ee63171" formatted="false">Kyrgyz</string>
+    <string name="mt_lan_cast_5c57257f" formatted="false">LAN Cast</string>
+    <string name="mt_lan_cast_unavailable_7d167ea1" formatted="false">LAN Cast unavailable</string>
+    <string name="mt_lg_remote_shortcuts_c53c08b1" formatted="false">LG Remote shortcuts</string>
+    <string name="mt_lg_webos_does_not_allow_apps_to_self_ins_ec60134d" formatted="false">LG webOS does not allow apps to self-install IPK files silently</string>
+    <string name="mt_live_45424caf" formatted="false">LIVE</string>
+    <string name="mt_lao_b9eb1943" formatted="false">Lao</string>
+    <string name="mt_large_f18b9f54" formatted="false">Large</string>
+    <string name="mt_last_hour_343805b5" formatted="false">Last hour</string>
+    <string name="mt_later_f7f62b49" formatted="false">Later</string>
+    <string name="mt_latest_version_installed_aee07390" formatted="false">Latest version installed</string>
+    <string name="mt_latest_version_0_6ed1bf2e" formatted="false">Latest version: {0}</string>
+    <string name="mt_latvian_55a69918" formatted="false">Latvian</string>
+    <string name="mt_learning_2d09638b" formatted="false">Learning</string>
+    <string name="mt_leave_empty_to_use_vlc_or_mpv_when_insta_1061d13c" formatted="false">Leave empty to use VLC or mpv when installed, or your default player. Or enter the path to another player</string>
+    <string name="mt_leave_empty_to_use_the_default_tv_client_bb5dc68a" formatted="false">Leave empty to use the default TV client</string>
+    <string name="mt_leave_empty_to_use_0_which_is_installed__29ffab6c" formatted="false">Leave empty to use {0}, which is installed. Or enter the path to another player</string>
+    <string name="mt_leave_music_mode_ca010d76" formatted="false">Leave music mode</string>
+    <string name="mt_left_92773890" formatted="false">Left</string>
+    <string name="mt_library_a8532270" formatted="false">Library</string>
+    <string name="mt_license_38e70ee4" formatted="false">License</string>
+    <string name="mt_light_8ad2f8cf" formatted="false">Light</string>
+    <string name="mt_like_8c141b56" formatted="false">Like</string>
+    <string name="mt_like_saved_locally_sign_in_to_sync_with__8c5ca3ca" formatted="false">Like saved locally. Sign in to sync with YouTube</string>
+    <string name="mt_liked_b5a6cfb6" formatted="false">Liked</string>
+    <string name="mt_liked_videos_8fa0d22e" formatted="false">Liked videos</string>
+    <string name="mt_link_copied_3887d7d3" formatted="false">Link copied</string>
+    <string name="mt_link_copied_to_clipboard_9662f8e6" formatted="false">Link copied to clipboard</string>
+    <string name="mt_listening_to_music_music_mode_shows_the__cf9abda8" formatted="false">Listening to music? Music mode shows the cover art and keeps the player at the bottom.</string>
+    <string name="mt_lithuanian_fe490e06" formatted="false">Lithuanian</string>
+    <string name="mt_live_881c63cf" formatted="false">Live</string>
+    <string name="mt_live_chat_91ef57b3" formatted="false">Live chat</string>
+    <string name="mt_live_chat_is_read_only_3ed88ca0" formatted="false">Live chat is read-only</string>
+    <string name="mt_live_viewers_0_a7c1bbb8" formatted="false">Live viewers: {0}</string>
+    <string name="mt_load_more_2b7b053e" formatted="false">Load more</string>
+    <string name="mt_load_older_videos_987e0fc9" formatted="false">Load older videos</string>
+    <string name="mt_loading_chat_98798787" formatted="false">Loading chat…</string>
+    <string name="mt_loading_your_youtube_playlists_1e8d0ece" formatted="false">Loading your YouTube playlists…</string>
+    <string name="mt_loading_your_stats_3d41f5e9" formatted="false">Loading your stats…</string>
+    <string name="mt_loading_2e7e4ae3" formatted="false">Loading…</string>
+    <string name="mt_local_private_5aa6b63f" formatted="false">Local, private</string>
+    <string name="mt_longest_6100f455" formatted="false">Longest</string>
+    <string name="mt_looking_for_comments_with_timestamps_0_c_91d7c620" formatted="false">Looking for comments with timestamps… ({0} checked)</string>
+    <string name="mt_loop_6095fd8b" formatted="false">Loop</string>
+    <string name="mt_loop_playlist_2adadcef" formatted="false">Loop playlist</string>
+    <string name="mt_loop_videos_by_default_48f8245f" formatted="false">Loop videos by default</string>
+    <string name="mt_loop_off_13c49a1e" formatted="false">Loop: off</string>
+    <string name="mt_loop_on_594154e4" formatted="false">Loop: on</string>
+    <string name="mt_low_ram_mode_92e50177" formatted="false">Low-RAM mode</string>
+    <string name="mt_lower_video_quality_18dee1fc" formatted="false">Lower video quality</string>
+    <string name="mt_mp4_h_264_aac_1080p_421cdc7a" formatted="false">MP4 (H.264 + AAC, 1080p)</string>
+    <string name="mt_mp4_h_264_aac_360p_65999da8" formatted="false">MP4 (H.264 + AAC, 360p)</string>
+    <string name="mt_mp4_h_264_aac_480p_d201b7d3" formatted="false">MP4 (H.264 + AAC, 480p)</string>
+    <string name="mt_mp4_h_264_aac_720p_4d01b8b0" formatted="false">MP4 (H.264 + AAC, 720p)</string>
+    <string name="mt_macedonian_7dfecdd4" formatted="false">Macedonian</string>
+    <string name="mt_magenta_16c60f88" formatted="false">Magenta</string>
+    <string name="mt_main_hook_858cad77" formatted="false">Main hook</string>
+    <string name="mt_malay_ae27739f" formatted="false">Malay</string>
+    <string name="mt_malayalam_ff5126dc" formatted="false">Malayalam</string>
+    <string name="mt_malaysia_dfa9c4c2" formatted="false">Malaysia</string>
+    <string name="mt_manage_d7aff116" formatted="false">Manage</string>
+    <string name="mt_marathi_61f5aad1" formatted="false">Marathi</string>
+    <string name="mt_maximum_resolution_to_start_videos_at_ab_dff81f79" formatted="false">Maximum resolution to start videos at. Above 4K, videos are scaled down to 4K</string>
+    <string name="mt_medium_09be5f96" formatted="false">Medium</string>
+    <string name="mt_members_only_431eac22" formatted="false">Members only</string>
+    <string name="mt_message_not_sent_0_2656310f" formatted="false">Message not sent: {0}</string>
+    <string name="mt_metadata_9c03f160" formatted="false">Metadata</string>
+    <string name="mt_mexico_2c485c16" formatted="false">Mexico</string>
+    <string name="mt_minimize_to_miniplayer_picture_in_pictur_a70f8ac1" formatted="false">Minimize to miniplayer / Picture-in-Picture when closing a video</string>
+    <string name="mt_minimum_segment_duration_seconds_bbb0c6fe" formatted="false">Minimum segment duration (seconds)</string>
+    <string name="mt_miniplayer_a89a1cd3" formatted="false">Miniplayer</string>
+    <string name="mt_mongolian_9d0c281f" formatted="false">Mongolian</string>
+    <string name="mt_monospace_ea8c5a04" formatted="false">Monospace</string>
+    <string name="mt_most_replayed_graph_d696cbcc" formatted="false">Most replayed graph</string>
+    <string name="mt_move_down_2b87faa8" formatted="false">Move down</string>
+    <string name="mt_move_to_the_next_short_when_one_ends_d8033b3b" formatted="false">Move to the next Short when one ends</string>
+    <string name="mt_move_up_e6379e41" formatted="false">Move up</string>
+    <string name="mt_movie_8368886f" formatted="false">Movie</string>
+    <string name="mt_movies_f98e4414" formatted="false">Movies</string>
+    <string name="mt_music_584a1d74" formatted="false">Music</string>
+    <string name="mt_music_mode_1687911f" formatted="false">Music mode</string>
+    <string name="mt_music_non_music_1cb43827" formatted="false">Music: Non-Music</string>
+    <string name="mt_mute_3f609f74" formatted="false">Mute</string>
+    <string name="mt_muted_preview_when_the_pointer_rests_on__19669d15" formatted="false">Muted preview when the pointer rests on a thumbnail</string>
+    <string name="mt_muted_0_ce1aa78a" formatted="false">Muted {0}</string>
+    <string name="mt_mytube_4682ab49" formatted="false">MyTube</string>
+    <string name="mt_mytube_restarts_by_itself_when_it_s_done_9ae2c83a" formatted="false">MyTube restarts by itself when it\'s done.</string>
+    <string name="mt_mytube_0_is_the_latest_version_f285e731" formatted="false">MyTube {0} is the latest version</string>
+    <string name="mt_n_a_79db7a01" formatted="false">N/A</string>
+    <string name="mt_name_0fe07306" formatted="false">Name</string>
+    <string name="mt_needed_for_downloads_above_360p_mytube_c_3f173161" formatted="false">Needed for downloads above 360p. MyTube can fetch it for you</string>
+    <string name="mt_needed_to_join_video_and_audio_above_360_ceb69eec" formatted="false">Needed to join video and audio above 360p. MyTube can fetch it for you</string>
+    <string name="mt_nepal_a99917a9" formatted="false">Nepal</string>
+    <string name="mt_nepali_bc006340" formatted="false">Nepali</string>
+    <string name="mt_netherlands_64b61f6b" formatted="false">Netherlands</string>
+    <string name="mt_network_6974ad65" formatted="false">Network</string>
+    <string name="mt_new_sponsorblock_id_created_5827480d" formatted="false">New SponsorBlock ID created</string>
+    <string name="mt_new_zealand_23dc5780" formatted="false">New Zealand</string>
+    <string name="mt_new_playlist_3b45bd85" formatted="false">New playlist</string>
+    <string name="mt_new_profile_ccc5c18c" formatted="false">New profile</string>
+    <string name="mt_new_version_53af745d" formatted="false">New version</string>
+    <string name="mt_newpipeextractor_fallback_7ee8c7cf" formatted="false">NewPipeExtractor fallback</string>
+    <string name="mt_newest_324b6d0b" formatted="false">Newest</string>
+    <string name="mt_news_cbf40866" formatted="false">News</string>
+    <string name="mt_next_dce2da08" formatted="false">Next</string>
+    <string name="mt_next_short_0e03ea7a" formatted="false">Next Short</string>
+    <string name="mt_next_frame_1d59a505" formatted="false">Next frame</string>
+    <string name="mt_nigeria_d1d1ca2c" formatted="false">Nigeria</string>
+    <string name="mt_no_shorts_found_2cb9bcb5" formatted="false">No Shorts found</string>
+    <string name="mt_no_blocked_channels_6a70ecee" formatted="false">No blocked channels</string>
+    <string name="mt_no_captions_available_996f218a" formatted="false">No captions available</string>
+    <string name="mt_no_chapters_available_ef86799f" formatted="false">No chapters available</string>
+    <string name="mt_no_chat_messages_yet_4cae4126" formatted="false">No chat messages yet</string>
+    <string name="mt_no_comments_yet_fff9d3da" formatted="false">No comments yet</string>
+    <string name="mt_no_comments_yet_ea48a91c" formatted="false">No comments yet.</string>
+    <string name="mt_no_compatible_android_tv_release_apk_fou_a45539f4" formatted="false">No compatible Android TV release APK found</string>
+    <string name="mt_no_description_available_a4f475db" formatted="false">No description available</string>
+    <string name="mt_no_downloads_yet_ae8389bd" formatted="false">No downloads yet</string>
+    <string name="mt_no_internet_connection_0388d721" formatted="false">No internet connection</string>
+    <string name="mt_no_matches_d29421ef" formatted="false">No matches</string>
+    <string name="mt_no_new_blocked_channels_in_this_file_9a2ffe6d" formatted="false">No new blocked channels in this file</string>
+    <string name="mt_no_playable_stream_found_1b8cb80c" formatted="false">No playable stream found</string>
+    <string name="mt_no_playlists_on_your_account_yet_32ec510c" formatted="false">No playlists on your account yet</string>
+    <string name="mt_no_results_found_a3156678" formatted="false">No results found</string>
+    <string name="mt_no_saved_playlists_yet_f96b43b8" formatted="false">No saved playlists yet</string>
+    <string name="mt_no_searches_yet_a768cc88" formatted="false">No searches yet</string>
+    <string name="mt_no_settings_match_your_search_8d1bc0f3" formatted="false">No settings match your search</string>
+    <string name="mt_no_submissions_yet_for_this_id_segments__d4ff0eef" formatted="false">No submissions yet for this ID. Segments you submit will count here.</string>
+    <string name="mt_no_subscriptions_yet_1b9c085a" formatted="false">No subscriptions yet</string>
+    <string name="mt_no_transcript_available_d0fd921f" formatted="false">No transcript available</string>
+    <string name="mt_no_update_available_141950c8" formatted="false">No update available</string>
+    <string name="mt_no_update_source_configured_3ceeff08" formatted="false">No update source configured</string>
+    <string name="mt_no_video_selected_01550a56" formatted="false">No video selected</string>
+    <string name="mt_no_videos_53cf0f7a" formatted="false">No videos</string>
+    <string name="mt_no_videos_from_the_last_0_days_in_your_f_eb6dd75b" formatted="false">No videos from the last {0} days in your feed yet. Sign in or subscribe to some channels to fill this up.</string>
+    <string name="mt_no_videos_in_this_playlist_yet_12df117d" formatted="false">No videos in this playlist yet</string>
+    <string name="mt_no_videos_match_ce562167" formatted="false">No videos match</string>
+    <string name="mt_no_watch_history_yet_1655f187" formatted="false">No watch history yet</string>
+    <string name="mt_no_watched_videos_in_the_queue_a97ddb7f" formatted="false">No watched videos in the queue</string>
+    <string name="mt_non_music_section_0a079615" formatted="false">Non-music section</string>
+    <string name="mt_none_304ff7fb" formatted="false">None</string>
+    <string name="mt_none_of_the_0_comments_checked_mention_a_e9819571" formatted="false">None of the {0} comments checked mention a timestamp.</string>
+    <string name="mt_normal_58de2772" formatted="false">Normal</string>
+    <string name="mt_normalize_volume_7ff628d6" formatted="false">Normalize volume</string>
+    <string name="mt_norway_dc75eef7" formatted="false">Norway</string>
+    <string name="mt_norwegian_a33ca44b" formatted="false">Norwegian</string>
+    <string name="mt_not_enough_storage_space_to_download_thi_f0ea411f" formatted="false">Not enough storage space to download this update</string>
+    <string name="mt_not_interested_54ccbe6d" formatted="false">Not interested</string>
+    <string name="mt_notes_and_links_on_older_videos_restored_c9bc7972" formatted="false">Notes and links on older videos, restored from the Annotations Restored archive</string>
+    <string name="mt_nothing_here_yet_c652a1ba" formatted="false">Nothing here yet</string>
+    <string name="mt_nothing_to_import_in_this_file_96a0e305" formatted="false">Nothing to import in this file</string>
+    <string name="mt_notifications_off_5e6ac1c2" formatted="false">Notifications off</string>
+    <string name="mt_notifications_on_ca52e4a8" formatted="false">Notifications on</string>
+    <string name="mt_notify_12c0095c" formatted="false">Notify</string>
+    <string name="mt_now_playing_6aa26665" formatted="false">Now playing</string>
+    <string name="mt_ok_85e4b82f" formatted="false">OK</string>
+    <string name="mt_oled_black_f9f79d94" formatted="false">OLED Black</string>
+    <string name="mt_oled_screensaver_07f33492" formatted="false">OLED screensaver</string>
+    <string name="mt_oled_screensaver_delay_31d6dcf9" formatted="false">OLED screensaver delay</string>
+    <string name="mt_odia_47dcc8ac" formatted="false">Odia</string>
+    <string name="mt_off_0dc6b4aa" formatted="false">Off</string>
+    <string name="mt_older_a6ead101" formatted="false">Older</string>
+    <string name="mt_on_60e47df0" formatted="false">On</string>
+    <string name="mt_on_another_device_go_to_0_and_enter_the__ef4fddfd" formatted="false">On another device, go to {0} and enter the code</string>
+    <string name="mt_on_this_computer_2c238d95" formatted="false">On this computer</string>
+    <string name="mt_on_this_device_28e7f8a6" formatted="false">On this device</string>
+    <string name="mt_on_screen_keyboard_e11697f8" formatted="false">On-screen keyboard</string>
+    <string name="mt_open_538b10e9" formatted="false">Open</string>
+    <string name="mt_open_shorts_in_the_regular_player_55010c7d" formatted="false">Open Shorts in the regular player</string>
+    <string name="mt_open_browser_f82493d1" formatted="false">Open browser</string>
+    <string name="mt_open_downloads_page_16ac40a7" formatted="false">Open downloads page</string>
+    <string name="mt_open_folder_713a842f" formatted="false">Open folder</string>
+    <string name="mt_open_in_external_player_de6d25e8" formatted="false">Open in external player</string>
+    <string name="mt_open_on_youtube_d7c8c477" formatted="false">Open on YouTube</string>
+    <string name="mt_open_picture_in_picture_when_you_minimiz_037ca637" formatted="false">Open picture-in-picture when you minimize the window while a video plays, and close it when you bring the window back</string>
+    <string name="mt_open_release_page_1d044433" formatted="false">Open release page</string>
+    <string name="mt_open_video_7edb66f6" formatted="false">Open video</string>
+    <string name="mt_open_source_notices_2c05d880" formatted="false">Open-source notices</string>
+    <string name="mt_opening_in_your_video_player_0869f37b" formatted="false">Opening in your video player…</string>
+    <string name="mt_opening_0_0c6e70fd" formatted="false">Opening {0}…</string>
+    <string name="mt_options_353e0d45" formatted="false">Options</string>
+    <string name="mt_or_visit_0_and_enter_code_4e59ceb3" formatted="false">Or visit {0} and enter code</string>
+    <string name="mt_original_audio_3e971d90" formatted="false">Original audio</string>
+    <string name="mt_original_video_titles_93bba3ec" formatted="false">Original video titles</string>
+    <string name="mt_otherwise_they_appear_when_the_pointer_i_0e125282" formatted="false">Otherwise they appear when the pointer is over a page. Drag one, or click its track, to scroll</string>
+    <string name="mt_outline_1085e05d" formatted="false">Outline</string>
+    <string name="mt_outline_and_shadow_d99715b4" formatted="false">Outline and shadow</string>
+    <string name="mt_outro_335a3648" formatted="false">Outro</string>
+    <string name="mt_over_20_minutes_47c0bc1e" formatted="false">Over 20 minutes</string>
+    <string name="mt_package_id_mismatch_update_rejected_aff3256d" formatted="false">Package ID mismatch — update rejected</string>
+    <string name="mt_pakistan_b9ff7162" formatted="false">Pakistan</string>
+    <string name="mt_paste_backup_json_here_8045fa92" formatted="false">Paste backup JSON here</string>
+    <string name="mt_paste_the_id_from_the_sponsorblock_exten_0972ed4a" formatted="false">Paste the ID from the SponsorBlock extension or another app, or generate one. Keep it secret.</string>
+    <string name="mt_paste_your_private_user_id_42626f4c" formatted="false">Paste your private user ID</string>
+    <string name="mt_pause_44f9bf2d" formatted="false">Pause</string>
+    <string name="mt_pause_watch_history_e97f461a" formatted="false">Pause watch history</string>
+    <string name="mt_paused_while_incognito_is_on_9138f9a5" formatted="false">Paused while Incognito is on</string>
+    <string name="mt_persian_50f09cf3" formatted="false">Persian</string>
+    <string name="mt_personal_recommendations_subscriptions_l_42e739be" formatted="false">Personal recommendations, subscriptions, likes and history</string>
+    <string name="mt_peru_1fcfd723" formatted="false">Peru</string>
+    <string name="mt_philippines_8ce1f52c" formatted="false">Philippines</string>
+    <string name="mt_picks_the_highest_bitrate_stream_youtube_be270071" formatted="false">Picks the highest-bitrate stream YouTube offers for the chosen quality</string>
+    <string name="mt_picture_5f186b29" formatted="false">Picture</string>
+    <string name="mt_picture_button_on_the_player_166e06d8" formatted="false">Picture button on the player</string>
+    <string name="mt_picture_in_picture_above_other_apps_255a0bcd" formatted="false">Picture-in-picture above other apps</string>
+    <string name="mt_pinned_6d0ba1af" formatted="false">Pinned</string>
+    <string name="mt_place_channel_info_outside_the_video_lik_4d0caceb" formatted="false">Place channel info outside the video (like YouTube) with customizable controls</string>
+    <string name="mt_place_the_up_down_short_buttons_on_the_f_923a37c4" formatted="false">Place the up/down Short buttons on the far right edge</string>
+    <string name="mt_play_29ab6f83" formatted="false">Play</string>
+    <string name="mt_play_pause_80710f10" formatted="false">Play / pause</string>
+    <string name="mt_play_all_6783f960" formatted="false">Play all</string>
+    <string name="mt_play_the_original_language_instead_of_au_faf6f696" formatted="false">Play the original language instead of auto-dubbed tracks</string>
+    <string name="mt_play_videos_on_hover_d802917c" formatted="false">Play videos on hover</string>
+    <string name="mt_play_pause_3b54fb6e" formatted="false">Play/Pause</string>
+    <string name="mt_playback_client_77cfbb13" formatted="false">Playback client</string>
+    <string name="mt_playback_error_0_93ed0bf2" formatted="false">Playback error: {0}</string>
+    <string name="mt_playback_failed_3b8261d9" formatted="false">Playback failed</string>
+    <string name="mt_playback_quality_7d8d7f05" formatted="false">Playback quality</string>
+    <string name="mt_playback_settings_8c240809" formatted="false">Playback settings</string>
+    <string name="mt_playback_speed_3d7af8ef" formatted="false">Playback speed</string>
+    <string name="mt_playback_stopped_before_the_end_of_the_v_9a52f017" formatted="false">Playback stopped before the end of the video.</string>
+    <string name="mt_player_1c70fc20" formatted="false">Player</string>
+    <string name="mt_playing_from_64ac5ba3" formatted="false">Playing from</string>
+    <string name="mt_playing_in_picture_in_picture_f5a337b9" formatted="false">Playing in picture-in-picture</string>
+    <string name="mt_playing_in_0_keep_mytube_open_while_it_p_05fd8a42" formatted="false">Playing in {0}. Keep MyTube open while it plays</string>
+    <string name="mt_playlist_26eb1f8b" formatted="false">Playlist</string>
+    <string name="mt_playlist_name_e6f887ea" formatted="false">Playlist name</string>
+    <string name="mt_playlists_3c235368" formatted="false">Playlists</string>
+    <string name="mt_playlists_and_history_are_hidden_while_i_8398843f" formatted="false">Playlists and history are hidden while Incognito is on.</string>
+    <string name="mt_podcasts_92677c90" formatted="false">Podcasts</string>
+    <string name="mt_poland_3e695605" formatted="false">Poland</string>
+    <string name="mt_polish_aaf50d6c" formatted="false">Polish</string>
+    <string name="mt_popular_e64255be" formatted="false">Popular</string>
+    <string name="mt_portugal_268c9f87" formatted="false">Portugal</string>
+    <string name="mt_portuguese_brazil_5ffe48a5" formatted="false">Portuguese (Brazil)</string>
+    <string name="mt_portuguese_portugal_62c7e7dd" formatted="false">Portuguese (Portugal)</string>
+    <string name="mt_position_e27f342a" formatted="false">Position</string>
+    <string name="mt_post_comment_11065b5e" formatted="false">Post comment</string>
+    <string name="mt_pre_release_c1377a12" formatted="false">Pre-release</string>
+    <string name="mt_pre_release_skipped_ca042d46" formatted="false">Pre-release skipped</string>
+    <string name="mt_pre_releases_included_034e880d" formatted="false">Pre-releases included</string>
+    <string name="mt_preferred_codec_f7163c7c" formatted="false">Preferred codec</string>
+    <string name="mt_preferred_subtitle_track_e74c0699" formatted="false">Preferred subtitle track</string>
+    <string name="mt_preload_upcoming_shorts_473a8a7f" formatted="false">Preload upcoming Shorts</string>
+    <string name="mt_premium_features_b9c3253d" formatted="false">Premium features</string>
+    <string name="mt_preset_effects_3344ae3c" formatted="false">Preset effects</string>
+    <string name="mt_press_back_again_to_exit_445c7824" formatted="false">Press Back again to exit</string>
+    <string name="mt_press_any_key_to_wake_6cbf6732" formatted="false">Press any key to wake</string>
+    <string name="mt_preview_fdda4cf7" formatted="false">Preview</string>
+    <string name="mt_preview_recap_8262d675" formatted="false">Preview / recap</string>
+    <string name="mt_preview_recap_2e47e31f" formatted="false">Preview/Recap</string>
+    <string name="mt_previous_ead1fb48" formatted="false">Previous</string>
+    <string name="mt_previous_short_a7dcb73a" formatted="false">Previous Short</string>
+    <string name="mt_previous_frame_9de74fc5" formatted="false">Previous frame</string>
+    <string name="mt_privacy_ebfa87e7" formatted="false">Privacy</string>
+    <string name="mt_private_id_copied_bcca78b3" formatted="false">Private ID copied</string>
+    <string name="mt_private_user_id_2118b460" formatted="false">Private user ID</string>
+    <string name="mt_profile_name_e_g_music_tech_2068b7c3" formatted="false">Profile name (e.g. Music, Tech)</string>
+    <string name="mt_profile_0_4e2c7f5e" formatted="false">Profile: {0}</string>
+    <string name="mt_proxy_4f9e1bfb" formatted="false">Proxy</string>
+    <string name="mt_published_0_77855c07" formatted="false">Published {0}</string>
+    <string name="mt_punjabi_820780fc" formatted="false">Punjabi</string>
+    <string name="mt_quality_cb7fbec6" formatted="false">Quality</string>
+    <string name="mt_queue_9a9b2a58" formatted="false">Queue</string>
+    <string name="mt_queued_9e437c74" formatted="false">Queued</string>
+    <string name="mt_quit_c7b3d356" formatted="false">Quit</string>
+    <string name="mt_raise_video_quality_81dc3e89" formatted="false">Raise video quality</string>
+    <string name="mt_rating_389c8a70" formatted="false">Rating</string>
+    <string name="mt_read_from_shorts_preload_6e139dab" formatted="false">Read from Shorts preload</string>
+    <string name="mt_read_further_ahead_0ac8ad5a" formatted="false">Read further ahead</string>
+    <string name="mt_read_more_e82849aa" formatted="false">Read more</string>
+    <string name="mt_recent_searches_e8d581b2" formatted="false">Recent searches</string>
+    <string name="mt_recent_uploads_8e9a2874" formatted="false">Recent uploads</string>
+    <string name="mt_recently_uploaded_a126b87b" formatted="false">Recently uploaded</string>
+    <string name="mt_reconnecting_to_mytube_service_717d3da4" formatted="false">Reconnecting to MyTube service…</string>
+    <string name="mt_red_a37f187c" formatted="false">Red</string>
+    <string name="mt_red_skip_vote_sponsor_bc19494a" formatted="false">Red: Skip / vote sponsor</string>
+    <string name="mt_reduces_buffer_and_image_cache_size_for__fcf25748" formatted="false">Reduces buffer and image cache size for 1–2 GB TV boxes and older TVs</string>
+    <string name="mt_refresh_0815aad4" formatted="false">Refresh</string>
+    <string name="mt_refreshing_0_1_977d2a04" formatted="false">Refreshing {0}/{1}…</string>
+    <string name="mt_refreshing_df2738c6" formatted="false">Refreshing…</string>
+    <string name="mt_region_492e789d" formatted="false">Region</string>
+    <string name="mt_releases_342eac97" formatted="false">Releases</string>
+    <string name="mt_relevance_9127b288" formatted="false">Relevance</string>
+    <string name="mt_reload_comments_e9c35766" formatted="false">Reload comments</string>
+    <string name="mt_reloading_the_video_1ea1c01c" formatted="false">Reloading the video</string>
+    <string name="mt_remember_last_quality_0ad21e1b" formatted="false">Remember last quality</string>
+    <string name="mt_remember_speed_across_videos_caa19206" formatted="false">Remember speed across videos</string>
+    <string name="mt_remember_speed_per_channel_209f7149" formatted="false">Remember speed per channel</string>
+    <string name="mt_remove_21a5901d" formatted="false">Remove</string>
+    <string name="mt_remove_from_watch_later_5222f9de" formatted="false">Remove from Watch later</string>
+    <string name="mt_remove_from_history_5f9ef9c3" formatted="false">Remove from history</string>
+    <string name="mt_remove_from_list_f210690d" formatted="false">Remove from list</string>
+    <string name="mt_remove_from_playlist_e25b7ddf" formatted="false">Remove from playlist</string>
+    <string name="mt_remove_from_queue_fc5bf3cc" formatted="false">Remove from queue</string>
+    <string name="mt_remove_this_video_from_history_f0f42d81" formatted="false">Remove this video from history?</string>
+    <string name="mt_remove_watched_9e3bcd7f" formatted="false">Remove watched</string>
+    <string name="mt_removed_from_youtube_favorites_90ba8e55" formatted="false">Removed from YouTube Favorites</string>
+    <string name="mt_removed_from_library_1842b8ae" formatted="false">Removed from library</string>
+    <string name="mt_removed_from_playlist_5682d67d" formatted="false">Removed from playlist</string>
+    <string name="mt_removed_from_watch_history_f73f33c6" formatted="false">Removed from watch history</string>
+    <string name="mt_removed_from_0_0349b4b7" formatted="false">Removed from {0}</string>
+    <string name="mt_removed_0_watched_videos_e712aedd" formatted="false">Removed {0} watched videos</string>
+    <string name="mt_rename_playlist_45902887" formatted="false">Rename playlist</string>
+    <string name="mt_render_video_at_its_native_size_up_to_4k_c05f90ea" formatted="false">Render video at its native size, up to 4K, instead of downscaling it to the player. Sharper, but uses more CPU and GPU</string>
+    <string name="mt_reply_d1ca83c7" formatted="false">Reply</string>
+    <string name="mt_reply_posted_5c87c2a6" formatted="false">Reply posted</string>
+    <string name="mt_reset_0ac8a560" formatted="false">Reset</string>
+    <string name="mt_reset_all_settings_to_their_default_valu_65ddfc9e" formatted="false">Reset all settings to their default values? Your subscriptions and watch history will stay safe.</string>
+    <string name="mt_reset_playback_speed_a682ed4e" formatted="false">Reset playback speed</string>
+    <string name="mt_reset_remembered_speed_a3c29ca5" formatted="false">Reset remembered speed</string>
+    <string name="mt_reset_to_defaults_4ac0e87d" formatted="false">Reset to defaults</string>
+    <string name="mt_resolution_aee818af" formatted="false">Resolution</string>
+    <string name="mt_restart_required_274715ed" formatted="false">Restart required</string>
+    <string name="mt_results_for_0_3d788e8f" formatted="false">Results for “{0}”</string>
+    <string name="mt_resume_where_you_left_off_ecff8af2" formatted="false">Resume where you left off</string>
+    <string name="mt_retry_8036af59" formatted="false">Retry</string>
+    <string name="mt_retrying_with_fallback_client_6e1668d6" formatted="false">Retrying with fallback client…</string>
+    <string name="mt_retrying_e80a2773" formatted="false">Retrying…</string>
+    <string name="mt_return_youtube_dislike_8863d8bd" formatted="false">Return YouTube Dislike</string>
+    <string name="mt_return_to_player_915e91a9" formatted="false">Return to player</string>
+    <string name="mt_right_1e9e9f85" formatted="false">Right</string>
+    <string name="mt_romania_9c583380" formatted="false">Romania</string>
+    <string name="mt_romanian_0cd9bfaa" formatted="false">Romanian</string>
+    <string name="mt_rounded_a326825a" formatted="false">Rounded</string>
+    <string name="mt_russia_44101a4c" formatted="false">Russia</string>
+    <string name="mt_russian_47592386" formatted="false">Russian</string>
+    <string name="mt_sdr_04fed940" formatted="false">SDR</string>
+    <string name="mt_sha_256_verification_failed_update_rejec_00e8449c" formatted="false">SHA-256 verification failed — update rejected</string>
+    <string name="mt_shorts_4cf07612" formatted="false">SHORTS</string>
+    <string name="mt_sans_serif_a4bb83fe" formatted="false">Sans-serif</string>
+    <string name="mt_saudi_arabia_5b567bff" formatted="false">Saudi Arabia</string>
+    <string name="mt_save_4d2d5d68" formatted="false">Save</string>
+    <string name="mt_save_downloads_here_f68aaaad" formatted="false">Save downloads here</string>
+    <string name="mt_save_search_history_9afece7c" formatted="false">Save search history</string>
+    <string name="mt_save_to_watch_later_6c193198" formatted="false">Save to Watch later</string>
+    <string name="mt_save_to_playlist_eefd1c99" formatted="false">Save to playlist…</string>
+    <string name="mt_save_video_to_619c9122" formatted="false">Save video to…</string>
+    <string name="mt_save_watch_history_686d6beb" formatted="false">Save watch history</string>
+    <string name="mt_save_watch_history_on_this_device_and_yo_d818fbee" formatted="false">Save watch history on this device and YouTube</string>
+    <string name="mt_saved_8a6979e4" formatted="false">Saved</string>
+    <string name="mt_saved_locally_couldn_t_save_to_youtube_w_a7864a7e" formatted="false">Saved locally. Couldn\'t save to YouTube Watch later</string>
+    <string name="mt_saved_playlists_0f198c23" formatted="false">Saved playlists</string>
+    <string name="mt_saved_to_watch_later_e9422954" formatted="false">Saved to Watch later</string>
+    <string name="mt_saved_to_library_b5bf0722" formatted="false">Saved to library</string>
+    <string name="mt_saved_to_playlist_0_e117df1c" formatted="false">Saved to playlist “{0}”</string>
+    <string name="mt_saved_to_0_7fa2ed2b" formatted="false">Saved to {0}</string>
+    <string name="mt_saving_to_0_engine_1_6b47b729" formatted="false">Saving to {0}. Engine {1}</string>
+    <string name="mt_scan_this_qr_code_with_your_phone_bb8baddf" formatted="false">Scan this QR code with your phone</string>
+    <string name="mt_scan_to_send_a_youtube_link_from_your_ph_5cf75982" formatted="false">Scan to send a YouTube link from your phone</string>
+    <string name="mt_screenshot_d51a9351" formatted="false">Screenshot</string>
+    <string name="mt_screenshot_saved_to_0_546c26a1" formatted="false">Screenshot saved to {0}</string>
+    <string name="mt_screenshot_saved_to_0_and_copied_2e5d2e18" formatted="false">Screenshot saved to {0} and copied</string>
+    <string name="mt_search_c646a2c9" formatted="false">Search</string>
+    <string name="mt_search_youtube_43b3acda" formatted="false">Search YouTube…</string>
+    <string name="mt_search_channel_298cb762" formatted="false">Search channel</string>
+    <string name="mt_search_history_857e6435" formatted="false">Search history</string>
+    <string name="mt_search_history_cleared_aba2a681" formatted="false">Search history cleared</string>
+    <string name="mt_search_in_playlist_f21051e6" formatted="false">Search in playlist</string>
+    <string name="mt_search_languages_d0359a0a" formatted="false">Search languages</string>
+    <string name="mt_search_or_paste_a_youtube_link_32e6f7b1" formatted="false">Search or paste a YouTube link</string>
+    <string name="mt_search_settings_c0ae2136" formatted="false">Search settings</string>
+    <string name="mt_searches_bcd69c15" formatted="false">Searches</string>
+    <string name="mt_searches_made_in_this_app_show_here_503dca9d" formatted="false">Searches made in this app show here</string>
+    <string name="mt_seek_back_0_s_2314ef47" formatted="false">Seek back {0}s</string>
+    <string name="mt_seek_bar_preview_thumbnails_a26e50bd" formatted="false">Seek bar preview thumbnails</string>
+    <string name="mt_seek_forward_0_s_5eb6bf03" formatted="false">Seek forward {0}s</string>
+    <string name="mt_segment_50ab2f86" formatted="false">Segment</string>
+    <string name="mt_self_promotion_0ec43c3a" formatted="false">Self promotion</string>
+    <string name="mt_send_a_youtube_link_from_your_phone_e94cf9e4" formatted="false">Send a YouTube link from your phone</string>
+    <string name="mt_sending_967aa5dd" formatted="false">Sending…</string>
+    <string name="mt_sepia_cb4fc169" formatted="false">Sepia</string>
+    <string name="mt_serbian_09430ab3" formatted="false">Serbian</string>
+    <string name="mt_serif_a8216216" formatted="false">Serif</string>
+    <string name="mt_server_6d7302f2" formatted="false">Server</string>
+    <string name="mt_server_address_0960025e" formatted="false">Server address</string>
+    <string name="mt_service_disconnected_ed5a7a87" formatted="false">Service disconnected</string>
+    <string name="mt_settings_4b058728" formatted="false">Settings</string>
+    <string name="mt_settings_reset_to_defaults_e6870336" formatted="false">Settings reset to defaults</string>
+    <string name="mt_share_4f856dd8" formatted="false">Share</string>
+    <string name="mt_shifts_pixels_gently_on_a_pure_black_scr_b9937bda" formatted="false">Shifts pixels gently on a pure black screen during Music Mode or long pauses</string>
+    <string name="mt_shortest_1a205f77" formatted="false">Shortest</string>
+    <string name="mt_shorts_f042f072" formatted="false">Shorts</string>
+    <string name="mt_shorts_play_next_automatically_cdadb366" formatted="false">Shorts: play next automatically</string>
+    <string name="mt_show_dislike_button_fe4a7b85" formatted="false">Show Dislike button</string>
+    <string name="mt_show_subscribe_button_0293ed78" formatted="false">Show Subscribe button</string>
+    <string name="mt_show_description_f88e4a5e" formatted="false">Show description</string>
+    <string name="mt_show_fewer_40e1838d" formatted="false">Show fewer</string>
+    <string name="mt_show_hide_button_on_video_cards_c2283199" formatted="false">Show hide button on video cards</string>
+    <string name="mt_show_in_folder_63890d31" formatted="false">Show in folder</string>
+    <string name="mt_show_in_seek_bar_242e98a8" formatted="false">Show in seek bar</string>
+    <string name="mt_show_less_4043bfcd" formatted="false">Show less</string>
+    <string name="mt_show_more_cdacaedd" formatted="false">Show more</string>
+    <string name="mt_show_more_comments_28e00f89" formatted="false">Show more comments</string>
+    <string name="mt_show_more_replies_34bf082d" formatted="false">Show more replies</string>
+    <string name="mt_show_only_youtube_playlists_when_saving_65c0b0fe" formatted="false">Show only YouTube playlists when saving</string>
+    <string name="mt_show_skip_notifications_298c504b" formatted="false">Show skip notifications</string>
+    <string name="mt_show_video_title_in_player_03e0f565" formatted="false">Show video title in player</string>
+    <string name="mt_show_0_more_9b713a03" formatted="false">Show {0} more</string>
+    <string name="mt_shows_70e4b3fd" formatted="false">Shows</string>
+    <string name="mt_shuffle_92e2b8ee" formatted="false">Shuffle</string>
+    <string name="mt_sideloaded_apk_update_dd6b415e" formatted="false">Sideloaded APK update</string>
+    <string name="mt_sign_in_744be623" formatted="false">Sign in</string>
+    <string name="mt_sign_in_required_for_this_video_7db9de0a" formatted="false">Sign in required for this video</string>
+    <string name="mt_sign_in_through_your_browser_so_videos_y_3178ba0d" formatted="false">Sign in through your browser so videos you watch here show in your YouTube history and resume on your phone</string>
+    <string name="mt_sign_in_to_youtube_4f5d9749" formatted="false">Sign in to YouTube</string>
+    <string name="mt_sign_in_to_youtube_in_the_0_window_that__da3c5781" formatted="false">Sign in to YouTube in the {0} window that opened.</string>
+    <string name="mt_sign_in_to_youtube_in_the_0_window_that__70681b20" formatted="false">Sign in to YouTube in the {0} window that opened. It closes by itself when you\'re done.</string>
+    <string name="mt_sign_in_to_chat_ac4493de" formatted="false">Sign in to chat</string>
+    <string name="mt_sign_in_to_see_your_youtube_watch_histor_d67c03d0" formatted="false">Sign in to see your YouTube watch history</string>
+    <string name="mt_sign_in_to_unlock_your_personal_feed_sub_34da4e7c" formatted="false">Sign in to unlock your personal feed, subscriptions, playlists, and watch history</string>
+    <string name="mt_sign_out_8b4f3c70" formatted="false">Sign out</string>
+    <string name="mt_signed_in_as_0_f0a54d3e" formatted="false">Signed in as {0}</string>
+    <string name="mt_signed_out_74367a61" formatted="false">Signed out</string>
+    <string name="mt_signing_certificate_mismatch_update_reje_8f57aaf4" formatted="false">Signing certificate mismatch — update rejected</string>
+    <string name="mt_singapore_e17d1641" formatted="false">Singapore</string>
+    <string name="mt_sinhala_4c510819" formatted="false">Sinhala</string>
+    <string name="mt_skip_automatically_97a27fdb" formatted="false">Skip automatically</string>
+    <string name="mt_skip_this_version_2c33d756" formatted="false">Skip this version</string>
+    <string name="mt_skip_0_eda458d8" formatted="false">Skip {0}</string>
+    <string name="mt_skip_0_now_d480475d" formatted="false">Skip {0} now?</string>
+    <string name="mt_skipped_0_42318929" formatted="false">Skipped {0}</string>
+    <string name="mt_sleep_timer_1be71339" formatted="false">Sleep timer</string>
+    <string name="mt_sleep_timer_cancelled_b21a5a02" formatted="false">Sleep timer cancelled</string>
+    <string name="mt_sleep_timer_off_08dd9d78" formatted="false">Sleep timer off</string>
+    <string name="mt_sleep_timer_set_for_0_beca6c1c" formatted="false">Sleep timer set for {0}</string>
+    <string name="mt_slovak_df1cfc4f" formatted="false">Slovak</string>
+    <string name="mt_slovenian_adf16b9c" formatted="false">Slovenian</string>
+    <string name="mt_small_4880662c" formatted="false">Small</string>
+    <string name="mt_smooth_scrolling_b0eedec4" formatted="false">Smooth scrolling</string>
+    <string name="mt_soft_glow_of_the_video_s_colors_around_t_c4d21a44" formatted="false">Soft glow of the video\'s colors around the player</string>
+    <string name="mt_software_decoder_41c1f7b0" formatted="false">Software decoder</string>
+    <string name="mt_something_went_wrong_76fc465e" formatted="false">Something went wrong</string>
+    <string name="mt_song_918b5934" formatted="false">Song</string>
+    <string name="mt_sort_by_e64a63fe" formatted="false">Sort by</string>
+    <string name="mt_south_africa_af086de8" formatted="false">South Africa</string>
+    <string name="mt_south_korea_0a0c11e8" formatted="false">South Korea</string>
+    <string name="mt_space_c1c43225" formatted="false">Space</string>
+    <string name="mt_spain_e6d1e3ee" formatted="false">Spain</string>
+    <string name="mt_spanish_latin_america_5c04e706" formatted="false">Spanish (Latin America)</string>
+    <string name="mt_spanish_spain_4ba59e03" formatted="false">Spanish (Spain)</string>
+    <string name="mt_speak_your_search_27a6c304" formatted="false">Speak your search</string>
+    <string name="mt_speed_0a6b8020" formatted="false">Speed</string>
+    <string name="mt_speed_0_x_612da5c6" formatted="false">Speed {0}x</string>
+    <string name="mt_sponsor_e0476f49" formatted="false">Sponsor</string>
+    <string name="mt_sponsorblock_dearrow_9d80cf74" formatted="false">SponsorBlock &amp; DeArrow</string>
+    <string name="mt_sponsorblock_categories_e11afc02" formatted="false">SponsorBlock categories</string>
+    <string name="mt_sponsorblock_segment_skipped_787a920b" formatted="false">SponsorBlock segment skipped</string>
+    <string name="mt_sports_92ee90da" formatted="false">Sports</string>
+    <string name="mt_square_fac98c66" formatted="false">Square</string>
+    <string name="mt_sri_lanka_08d23c94" formatted="false">Sri Lanka</string>
+    <string name="mt_start_0ae8097f" formatted="false">Start</string>
+    <string name="mt_start_lan_cast_4895b387" formatted="false">Start LAN Cast</string>
+    <string name="mt_start_page_04a77a3e" formatted="false">Start page</string>
+    <string name="mt_starting_lan_cast_server_bf7bf132" formatted="false">Starting LAN Cast server…</string>
+    <string name="mt_starting_15c5788d" formatted="false">Starting…</string>
+    <string name="mt_stats_for_nerds_3799a757" formatted="false">Stats for nerds</string>
+    <string name="mt_stay_46676a40" formatted="false">Stay</string>
+    <string name="mt_stop_4b7f7705" formatted="false">Stop</string>
+    <string name="mt_stop_lan_cast_5416704d" formatted="false">Stop LAN Cast</string>
+    <string name="mt_stream_client_7909db50" formatted="false">Stream client</string>
+    <string name="mt_stream_unavailable_c7c0f1db" formatted="false">Stream unavailable</string>
+    <string name="mt_strong_0dad409a" formatted="false">Strong</string>
+    <string name="mt_subscribe_006ab0a3" formatted="false">Subscribe</string>
+    <string name="mt_subscribed_6ef44945" formatted="false">Subscribed</string>
+    <string name="mt_subscribed_to_0_c4e7e6d0" formatted="false">Subscribed to {0}</string>
+    <string name="mt_subscriptions_aa1d9745" formatted="false">Subscriptions</string>
+    <string name="mt_subscriptions_0_4871f720" formatted="false">Subscriptions ({0})</string>
+    <string name="mt_subscriptions_are_hidden_while_incognito_6f4b0287" formatted="false">Subscriptions are hidden while Incognito is on.</string>
+    <string name="mt_subscriptions_are_up_to_date_3fdbf17f" formatted="false">Subscriptions are up to date</string>
+    <string name="mt_subtitles_srt_af48158a" formatted="false">Subtitles (.srt)</string>
+    <string name="mt_subtitles_saved_0_03024846" formatted="false">Subtitles saved · {0}</string>
+    <string name="mt_subtitles_cc_370f1b59" formatted="false">Subtitles/CC</string>
+    <string name="mt_subtitles_closed_captions_unavailable_ff272418" formatted="false">Subtitles/closed captions unavailable</string>
+    <string name="mt_subtle_71b0b5d8" formatted="false">Subtle</string>
+    <string name="mt_suggestions_d2aee5fa" formatted="false">Suggestions</string>
+    <string name="mt_swahili_f39adbfe" formatted="false">Swahili</string>
+    <string name="mt_sweden_c06b954d" formatted="false">Sweden</string>
+    <string name="mt_swedish_5605543e" formatted="false">Swedish</string>
+    <string name="mt_switch_account_234242a6" formatted="false">Switch account</string>
+    <string name="mt_switches_highlights_progress_and_the_see_055a5482" formatted="false">Switches, highlights, progress and the seek bar</string>
+    <string name="mt_switzerland_9bcbf122" formatted="false">Switzerland</string>
+    <string name="mt_sync_subscriptions_f26ce450" formatted="false">Sync subscriptions</string>
+    <string name="mt_system_8f3184bc" formatted="false">System</string>
+    <string name="mt_taiwan_f1623299" formatted="false">Taiwan</string>
+    <string name="mt_takeout_newpipe_freetube_opml_or_mytube__305cc7d9" formatted="false">Takeout, NewPipe, FreeTube, OPML or MyTube backup</string>
+    <string name="mt_takes_effect_after_restart_9f5af36d" formatted="false">Takes effect after restart</string>
+    <string name="mt_takes_effect_after_restart_direct_may_av_f4651632" formatted="false">Takes effect after restart. Direct may avoid a decoder copy, but frames still reach the CPU for rendering</string>
+    <string name="mt_tamil_d88a10ac" formatted="false">Tamil</string>
+    <string name="mt_telugu_577ac741" formatted="false">Telugu</string>
+    <string name="mt_thai_6044a05b" formatted="false">Thai</string>
+    <string name="mt_thailand_b9e13756" formatted="false">Thailand</string>
+    <string name="mt_thanks_for_voting_44dbfd66" formatted="false">Thanks for voting</string>
+    <string name="mt_the_code_expired_try_again_3231be9b" formatted="false">The code expired. Try again.</string>
+    <string name="mt_the_video_decoder_stopped_producing_fram_efb146d5" formatted="false">The video decoder stopped producing frames.</string>
+    <string name="mt_theater_mode_eb59086d" formatted="false">Theater mode</string>
+    <string name="mt_theme_4eaf7c92" formatted="false">Theme</string>
+    <string name="mt_these_are_built_into_mytube_so_they_work_8b3bf924" formatted="false">These are built into MyTube, so they work without YouTube Premium and without signing in.</string>
+    <string name="mt_this_cannot_be_undone_f97155ee" formatted="false">This cannot be undone.</string>
+    <string name="mt_this_channel_has_no_content_here_d0675072" formatted="false">This channel has no content here</string>
+    <string name="mt_this_copy_was_installed_from_google_play_a17aa4a7" formatted="false">This copy was installed from Google Play. Please update via Google Play Store</string>
+    <string name="mt_this_hasn_t_started_yet_3e1d5ec5" formatted="false">This hasn\'t started yet.</string>
+    <string name="mt_this_live_stream_has_ended_and_its_recor_89c25725" formatted="false">This live stream has ended and its recording isn\'t available.</string>
+    <string name="mt_this_month_e28b5db7" formatted="false">This month</string>
+    <string name="mt_this_page_isn_t_available_6ba22424" formatted="false">This page isn\'t available.</string>
+    <string name="mt_this_playlist_is_empty_363d0f42" formatted="false">This playlist is empty</string>
+    <string name="mt_this_video_is_age_restricted_e57b23c1" formatted="false">This video is age-restricted</string>
+    <string name="mt_this_video_is_for_channel_members_only_e135c8e1" formatted="false">This video is for channel members only.</string>
+    <string name="mt_this_video_is_private_535e5b95" formatted="false">This video is private.</string>
+    <string name="mt_this_week_d7d31673" formatted="false">This week</string>
+    <string name="mt_this_year_74433976" formatted="false">This year</string>
+    <string name="mt_thumbnail_corners_6fe0c619" formatted="false">Thumbnail corners</string>
+    <string name="mt_timed_d5538320" formatted="false">Timed</string>
+    <string name="mt_tint_strength_53b62c4d" formatted="false">Tint strength</string>
+    <string name="mt_title_24d471a9" formatted="false">Title</string>
+    <string name="mt_titles_dates_and_youtube_s_text_348a73d4" formatted="false">Titles, dates and YouTube\'s text</string>
+    <string name="mt_today_e7c0775e" formatted="false">Today</string>
+    <string name="mt_top_099b73dc" formatted="false">Top</string>
+    <string name="mt_transcript_txt_a643e5fc" formatted="false">Transcript (.txt)</string>
+    <string name="mt_transcript_saved_0_167d3b7b" formatted="false">Transcript saved · {0}</string>
+    <string name="mt_trending_explore_and_search_results_d4f418d0" formatted="false">Trending, Explore and search results</string>
+    <string name="mt_troubleshoot_playback_issue_bbd22617" formatted="false">Troubleshoot playback issue</string>
+    <string name="mt_true_black_background_to_save_power_and__d1238323" formatted="false">True black background to save power and reduce burn-in on OLED TVs</string>
+    <string name="mt_try_again_213e90fa" formatted="false">Try again</string>
+    <string name="mt_try_different_keywords_or_remove_filters_d79ed10d" formatted="false">Try different keywords or remove filters</string>
+    <string name="mt_turkish_b94e7b5b" formatted="false">Turkish</string>
+    <string name="mt_turn_loud_videos_down_to_youtube_s_level_3225c04d" formatted="false">Turn loud videos down to YouTube\'s level. Works with the equalizer</string>
+    <string name="mt_turn_off_cd03e04b" formatted="false">Turn off</string>
+    <string name="mt_turn_off_incognito_ae01b0fd" formatted="false">Turn off Incognito</string>
+    <string name="mt_turn_off_incognito_to_chat_b1272388" formatted="false">Turn off Incognito to chat</string>
+    <string name="mt_turn_off_incognito_to_like_or_dislike_vi_264d1903" formatted="false">Turn off Incognito to like or dislike videos</string>
+    <string name="mt_turn_off_incognito_to_post_comments_ac7dd0ea" formatted="false">Turn off Incognito to post comments</string>
+    <string name="mt_turn_off_incognito_to_save_videos_to_pla_353b613d" formatted="false">Turn off Incognito to save videos to playlists</string>
+    <string name="mt_turn_off_incognito_to_subscribe_to_chann_b645b2d9" formatted="false">Turn off Incognito to subscribe to channels</string>
+    <string name="mt_turn_on_incognito_923d3e59" formatted="false">Turn on Incognito</string>
+    <string name="mt_turn_on_watch_history_feb51fc0" formatted="false">Turn on watch history</string>
+    <string name="mt_tweaks_79508404" formatted="false">Tweaks</string>
+    <string name="mt_type_d155d06d" formatted="false">Type</string>
+    <string name="mt_type_to_search_videos_channels_or_playli_79ecaf6c" formatted="false">Type to search videos, channels, or playlists</string>
+    <string name="mt_t_rkiye_e6ae1c17" formatted="false">Türkiye</string>
+    <string name="mt_upcoming_83d7f903" formatted="false">UPCOMING</string>
+    <string name="mt_ukraine_e80bf2b6" formatted="false">Ukraine</string>
+    <string name="mt_ukrainian_4fbe5a5d" formatted="false">Ukrainian</string>
+    <string name="mt_unblock_987c7d5f" formatted="false">Unblock</string>
+    <string name="mt_unblock_channel_90d7435c" formatted="false">Unblock channel</string>
+    <string name="mt_under_4_minutes_f9870270" formatted="false">Under 4 minutes</string>
+    <string name="mt_undo_71fd4acf" formatted="false">Undo</string>
+    <string name="mt_unhide_864b2c8a" formatted="false">Unhide</string>
+    <string name="mt_united_arab_emirates_d8e2d83e" formatted="false">United Arab Emirates</string>
+    <string name="mt_united_kingdom_710317c3" formatted="false">United Kingdom</string>
+    <string name="mt_united_states_1c3065ac" formatted="false">United States</string>
+    <string name="mt_unknown_cc200e59" formatted="false">Unknown</string>
+    <string name="mt_unmute_bb6972bb" formatted="false">Unmute</string>
+    <string name="mt_unpacking_86708419" formatted="false">Unpacking…</string>
+    <string name="mt_unpaid_self_promotion_5926aa6a" formatted="false">Unpaid/Self Promotion</string>
+    <string name="mt_unskip_bee6a5a1" formatted="false">Unskip</string>
+    <string name="mt_unsubscribe_fd265e36" formatted="false">Unsubscribe</string>
+    <string name="mt_unsubscribed_from_0_d6d8c694" formatted="false">Unsubscribed from {0}</string>
+    <string name="mt_up_next_cb3b6d31" formatted="false">Up next</string>
+    <string name="mt_up_next_in_0_s_9ceac19b" formatted="false">Up next in {0}s</string>
+    <string name="mt_up_next_thumbnail_size_24f85a7a" formatted="false">Up next thumbnail size</string>
+    <string name="mt_up_next_0_d316e88f" formatted="false">Up next: {0}</string>
+    <string name="mt_up_to_480p_c6e1a687" formatted="false">Up to 480p</string>
+    <string name="mt_up_to_720p_2ed8ce02" formatted="false">Up to 720p</string>
+    <string name="mt_update_6e230e94" formatted="false">Update</string>
+    <string name="mt_update_available_0_0ee2ff51" formatted="false">Update available: {0}</string>
+    <string name="mt_update_failed_0_668bd60f" formatted="false">Update failed: {0}</string>
+    <string name="mt_update_file_is_unsigned_or_unreadable_re_7db573fd" formatted="false">Update file is unsigned or unreadable — rejected</string>
+    <string name="mt_update_now_e9601784" formatted="false">Update now</string>
+    <string name="mt_update_ready_to_install_b00c9853" formatted="false">Update ready to install</string>
+    <string name="mt_update_source_repository_b9266baf" formatted="false">Update source repository</string>
+    <string name="mt_update_via_lg_content_store_or_use_webos_541710eb" formatted="false">Update via LG Content Store, or use webOS Dev Manager / ares-install in Developer Mode (settings and data are preserved when updating the same app ID)</string>
+    <string name="mt_update_yt_dlp_5e887e2c" formatted="false">Update yt-dlp</string>
+    <string name="mt_updated_0_252284aa" formatted="false">Updated {0}</string>
+    <string name="mt_updates_483075a5" formatted="false">Updates</string>
+    <string name="mt_upload_date_e5b96b70" formatted="false">Upload date</string>
+    <string name="mt_upvote_008e5074" formatted="false">Upvote</string>
+    <string name="mt_urdu_72adf7a9" formatted="false">Urdu</string>
+    <string name="mt_use_ipv4_only_897561af" formatted="false">Use IPv4 only</string>
+    <string name="mt_use_newpipeextractor_as_a_last_resort_fa_40d19e88" formatted="false">Use NewPipeExtractor as a last-resort fallback when all InnerTube clients fail</string>
+    <string name="mt_use_a_cookies_txt_file_instead_1f06337a" formatted="false">Use a cookies.txt file instead</string>
+    <string name="mt_use_cookies_f1bc2d9b" formatted="false">Use cookies</string>
+    <string name="mt_use_current_youtube_channel_7d26eb33" formatted="false">Use current YouTube channel</string>
+    <string name="mt_use_device_keyboard_c2c8ead7" formatted="false">Use device keyboard</string>
+    <string name="mt_use_the_creator_s_title_when_you_open_a__9116368a" formatted="false">Use the creator\'s title when you open a video</string>
+    <string name="mt_use_the_quality_you_picked_last_as_the_d_06e2a8a5" formatted="false">Use the quality you picked last as the default</string>
+    <string name="mt_use_the_wider_player_layout_when_opening_197613e3" formatted="false">Use the wider player layout when opening a video</string>
+    <string name="mt_use_title_channel_and_id_leave_empty_for_8434e90e" formatted="false">Use {title}, {channel} and {id}. Leave empty for the default</string>
+    <string name="mt_uzbek_f582a298" formatted="false">Uzbek</string>
+    <string name="mt_verifying_sha_256_checksum_c623172d" formatted="false">Verifying SHA-256 checksum…</string>
+    <string name="mt_version_5dcdd537" formatted="false">Version</string>
+    <string name="mt_version_0_5c0ee489" formatted="false">Version {0}</string>
+    <string name="mt_video_5b67c80c" formatted="false">Video</string>
+    <string name="mt_video_id_695db149" formatted="false">Video ID</string>
+    <string name="mt_video_codec_e086ad76" formatted="false">Video codec</string>
+    <string name="mt_video_engine_3ad0876e" formatted="false">Video engine</string>
+    <string name="mt_video_hidden_cc666b08" formatted="false">Video hidden</string>
+    <string name="mt_video_hidden_manage_in_settings_content__17ae5745" formatted="false">Video hidden. Manage in Settings → Content filters</string>
+    <string name="mt_video_rotation_4b874d62" formatted="false">Video rotation</string>
+    <string name="mt_videos_63609fed" formatted="false">Videos</string>
+    <string name="mt_videos_above_360p_need_ffmpeg_to_join_vi_ef776c6f" formatted="false">Videos above 360p need FFmpeg to join video and audio</string>
+    <string name="mt_videos_you_watch_in_mytube_then_show_in__541f6daa" formatted="false">Videos you watch in MyTube then show in your YouTube history, and your phone and TV resume them where you stopped. The window uses its own empty profile, which is deleted afterwards.</string>
+    <string name="mt_vietnam_6d42cbeb" formatted="false">Vietnam</string>
+    <string name="mt_vietnamese_1a8c6dba" formatted="false">Vietnamese</string>
+    <string name="mt_view_all_4a4ffecb" formatted="false">View all</string>
+    <string name="mt_view_count_8f5afda7" formatted="false">View count</string>
+    <string name="mt_view_full_playlist_529d7261" formatted="false">View full playlist</string>
+    <string name="mt_voice_search_b8f12443" formatted="false">Voice search</string>
+    <string name="mt_voice_search_is_unavailable_on_this_devi_b9a7852e" formatted="false">Voice search is unavailable on this device</string>
+    <string name="mt_volume_74f576af" formatted="false">Volume</string>
+    <string name="mt_vote_down_efd6851b" formatted="false">Vote down</string>
+    <string name="mt_vote_failed_0_ca43777a" formatted="false">Vote failed: {0}</string>
+    <string name="mt_vote_up_a0262d5a" formatted="false">Vote up</string>
+    <string name="mt_what_s_new_fb16d853" formatted="false">WHAT\'S NEW</string>
+    <string name="mt_waiting_for_a_link_from_your_phone_3f35096b" formatted="false">Waiting for a link from your phone…</string>
+    <string name="mt_waiting_for_approval_fa6c5c60" formatted="false">Waiting for approval…</string>
+    <string name="mt_waiting_for_sign_in_0ffe627a" formatted="false">Waiting for sign-in…</string>
+    <string name="mt_waiting_45e8172a" formatted="false">Waiting…</string>
+    <string name="mt_warm_04a11b58" formatted="false">Warm</string>
+    <string name="mt_watch_ec266ec8" formatted="false">Watch</string>
+    <string name="mt_watch_later_a3167902" formatted="false">Watch Later</string>
+    <string name="mt_watch_and_search_history_are_paused_whil_32611b33" formatted="false">Watch and search history are paused while Incognito is on.</string>
+    <string name="mt_watch_history_cleared_6f33eb34" formatted="false">Watch history cleared</string>
+    <string name="mt_watch_later_48d1eaa2" formatted="false">Watch later</string>
+    <string name="mt_watch_now_fcee1800" formatted="false">Watch now</string>
+    <string name="mt_watched_93db9e49" formatted="false">Watched</string>
+    <string name="mt_watched_hidden_6a9d7b9b" formatted="false">Watched hidden</string>
+    <string name="mt_when_disabled_neither_local_nor_remote_w_38d055c3" formatted="false">When disabled, neither local nor remote watch history is recorded</string>
+    <string name="mt_which_youtube_app_mytube_presents_itself_c1197495" formatted="false">Which YouTube app MyTube presents itself as to get video streams. Try another one if videos stop playing or fail to load.</string>
+    <string name="mt_white_6ceb2d06" formatted="false">White</string>
+    <string name="mt_with_an_unskip_button_cb800f3d" formatted="false">With an “Unskip” button</string>
+    <string name="mt_write_a_comment_6355b6e6" formatted="false">Write a comment</string>
+    <string name="mt_write_a_reply_09c2252f" formatted="false">Write a reply</string>
+    <string name="mt_yellow_d9cdec69" formatted="false">Yellow</string>
+    <string name="mt_yellow_toggle_captions_9c1ead8a" formatted="false">Yellow: Toggle captions</string>
+    <string name="mt_yesterday_93ae68c7" formatted="false">Yesterday</string>
+    <string name="mt_you_b5bdd13c" formatted="false">You</string>
+    <string name="mt_you_are_offline_check_your_connection_an_ade91bfc" formatted="false">You are offline. Check your connection and try again</string>
+    <string name="mt_you_have_the_latest_version_6c346678" formatted="false">You have the latest version</string>
+    <string name="mt_you_have_0_47016f30" formatted="false">You have {0}</string>
+    <string name="mt_you_re_incognito_023f85a6" formatted="false">You\'re incognito</string>
+    <string name="mt_youtube_account_9a5b0615" formatted="false">YouTube account</string>
+    <string name="mt_youtube_blocked_anonymous_playback_for_t_9f609eb4" formatted="false">YouTube blocked anonymous playback for this video after trying {0}. Try another network or VPN server, change Playback client in Settings, install or update yt-dlp, or connect “YouTube watch history” to play it with your account.</string>
+    <string name="mt_youtube_blocked_anonymous_playback_for_t_dbdf1c35" formatted="false">YouTube blocked anonymous playback for this video. Try another network or VPN server, change Playback client in Settings, install or update yt-dlp, or connect “YouTube watch history” to play it with your account.</string>
+    <string name="mt_youtube_blocked_anonymous_playback_for_t_76040c5c" formatted="false">YouTube blocked anonymous playback for this video. Turn off Incognito to play it with your account.</string>
+    <string name="mt_youtube_had_a_problem_http_0_try_again_6b5f2c2b" formatted="false">YouTube had a problem (HTTP {0}). Try again.</string>
+    <string name="mt_youtube_history_2fd5a8aa" formatted="false">YouTube history</string>
+    <string name="mt_youtube_is_rate_limiting_requests_try_ag_8838b46a" formatted="false">YouTube is rate limiting requests. Try again in a minute.</string>
+    <string name="mt_youtube_isn_t_translating_captions_right_2a10cfc3" formatted="false">YouTube isn\'t translating captions right now, so these are the original ones</string>
+    <string name="mt_youtube_language_102c6048" formatted="false">YouTube language</string>
+    <string name="mt_youtube_rejected_the_request_http_0_4a918763" formatted="false">YouTube rejected the request (HTTP {0}).</string>
+    <string name="mt_youtube_requested_verification_again_whe_d25f3280" formatted="false">YouTube requested verification again when opening this video with your account.</string>
+    <string name="mt_youtube_requested_verification_before_pr_36af8774" formatted="false">YouTube requested verification before providing a video stream.</string>
+    <string name="mt_youtube_watch_history_b6e6780d" formatted="false">YouTube watch history</string>
+    <string name="mt_youtube_style_shorts_layout_22f279d9" formatted="false">YouTube-style Shorts layout</string>
+    <string name="mt_your_sponsorblock_stats_98529c8e" formatted="false">Your SponsorBlock stats</string>
+    <string name="mt_your_youtube_playlists_b5cbdb2c" formatted="false">Your YouTube playlists</string>
+    <string name="mt_your_youtube_watch_history_is_empty_a4976565" formatted="false">Your YouTube watch history is empty</string>
+    <string name="mt_your_browser_session_expired_so_videos_y_cae62668" formatted="false">Your browser session expired, so videos you watch don\'t reach your YouTube history</string>
+    <string name="mt_your_channel_a99d1ac9" formatted="false">Your channel</string>
+    <string name="mt_your_contributions_c01b1f45" formatted="false">Your contributions</string>
+    <string name="mt_your_data_subscriptions_and_settings_are_b74970e6" formatted="false">Your data, subscriptions, and settings are preserved if an update fails</string>
+    <string name="mt_your_watch_history_is_empty_a7992e06" formatted="false">Your watch history is empty</string>
+    <string name="mt_zulu_d15df27b" formatted="false">Zulu</string>
+    <string name="mt_audio_0_c76d9957" formatted="false">audio {0}</string>
+    <string name="mt_auto_generated_72b1de6e" formatted="false">auto-generated</string>
+    <string name="mt_built_in_combined_360p_720p_or_audio_onl_7cfb8232" formatted="false">built-in (combined 360p/720p or audio only). Install yt-dlp for more</string>
+    <string name="mt_e_g_socks5_127_0_0_1_9050_or_http_host_p_a93aea3a" formatted="false">e.g. socks5://127.0.0.1:9050 or http://host:port</string>
+    <string name="mt_just_now_a715ef0f" formatted="false">just now</string>
+    <string name="mt_not_available_d50e04d5" formatted="false">not available</string>
+    <string name="mt_not_installed_fef1200c" formatted="false">not installed</string>
+    <string name="mt_of_people_s_time_saved_f23c88a9" formatted="false">of people\'s time saved</string>
+    <string name="mt_off_software_4105bfa6" formatted="false">off (software)</string>
+    <string name="mt_original_a92b8b72" formatted="false">original</string>
+    <string name="mt_reputation_04b35daa" formatted="false">reputation</string>
+    <string name="mt_requested_format_46f67ff6" formatted="false">requested format</string>
+    <string name="mt_segments_submitted_2c8640ca" formatted="false">segments submitted</string>
+    <string name="mt_skips_by_others_01b3fd6b" formatted="false">skips by others</string>
+    <string name="mt_sponsorblock_stats_contributions_segment_64b4b6e3" formatted="false">sponsorblock stats contributions segments saved</string>
+    <string name="mt_video_0_cc046f0e" formatted="false">video {0}</string>
+    <string name="mt_your_default_player_7676ec24" formatted="false">your default player</string>
+    <string name="mt_yt_dlp_all_qualities_sponsorblock_chapte_66593843" formatted="false">yt-dlp (all qualities, SponsorBlock chapters)</string>
+    <string name="mt_yt_dlp_from_path_6cbe1f6b" formatted="false">yt-dlp (from PATH)</string>
+    <string name="mt_yt_dlp_download_failed_0_bfd9fb04" formatted="false">yt-dlp download failed: {0}</string>
+    <string name="mt_yt_dlp_is_ready_30aceb88" formatted="false">yt-dlp is ready</string>
+    <string name="mt_yt_dlp_not_found_c24f148c" formatted="false">yt-dlp not found</string>
+    <string name="mt_yt_dlp_not_found_install_it_for_download_9774d415" formatted="false">yt-dlp not found — install it for downloads in all qualities and the fallback extractor</string>
+    <string name="mt_yt_dlp_path_164e05f0" formatted="false">yt-dlp path</string>
+    <string name="mt_0_1_s_47786416" formatted="false">{0} / {1} s</string>
+    <string name="mt_0_comments_e5a54f4d" formatted="false">{0} Comments</string>
+    <string name="mt_0_kbps_b0e65e93" formatted="false">{0} Kbps</string>
+    <string name="mt_0_mb_7bab0840" formatted="false">{0} MB</string>
+    <string name="mt_0_mb_1_5de08ee3" formatted="false">{0} MB, {1}</string>
+    <string name="mt_0_active_warning_s_on_this_account_5d40fe6f" formatted="false">{0} active warning(s) on this account</string>
+    <string name="mt_0_channels_could_not_be_refreshed_780af206" formatted="false">{0} channels could not be refreshed</string>
+    <string name="mt_0_day_25986907" formatted="false">{0} day</string>
+    <string name="mt_0_day_ago_b4f8247a" formatted="false">{0} day ago</string>
+    <string name="mt_0_days_a2ee019c" formatted="false">{0} days</string>
+    <string name="mt_0_days_ago_6ecb97f5" formatted="false">{0} days ago</string>
+    <string name="mt_0_dropped_of_1_cc66318f" formatted="false">{0} dropped of {1}</string>
+    <string name="mt_0_h_1_min_49286bea" formatted="false">{0} h {1} min</string>
+    <string name="mt_0_hour_d5690a55" formatted="false">{0} hour</string>
+    <string name="mt_0_hour_ago_92502428" formatted="false">{0} hour ago</string>
+    <string name="mt_0_hours_1a5af9d2" formatted="false">{0} hours</string>
+    <string name="mt_0_hours_ago_12d117fb" formatted="false">{0} hours ago</string>
+    <string name="mt_0_is_available_84d92220" formatted="false">{0} is available</string>
+    <string name="mt_0_kbps_338ea6b3" formatted="false">{0} kbps</string>
+    <string name="mt_0_min_613435ed" formatted="false">{0} min</string>
+    <string name="mt_0_minute_c736a2c3" formatted="false">{0} minute</string>
+    <string name="mt_0_minute_ago_1f5df3b6" formatted="false">{0} minute ago</string>
+    <string name="mt_0_minutes_4b021b10" formatted="false">{0} minutes</string>
+    <string name="mt_0_minutes_ago_bd92e019" formatted="false">{0} minutes ago</string>
+    <string name="mt_0_month_ago_56f5f3d2" formatted="false">{0} month ago</string>
+    <string name="mt_0_months_ago_76ca66bd" formatted="false">{0} months ago</string>
+    <string name="mt_0_more_later_in_the_video_924f0af3" formatted="false">{0} more later in the video</string>
+    <string name="mt_0_ms_ac5ba383" formatted="false">{0} ms</string>
+    <string name="mt_0_replies_c4125e21" formatted="false">{0} replies</string>
+    <string name="mt_0_reply_dd76666d" formatted="false">{0} reply</string>
+    <string name="mt_0_s_67beb618" formatted="false">{0} s</string>
+    <string name="mt_0_seconds_9a2361d0" formatted="false">{0} seconds</string>
+    <string name="mt_0_subscriptions_1_history_entries_2_play_f6abf62c" formatted="false">{0} subscriptions, {1} history entries, {2} playlists, stored in {3}</string>
+    <string name="mt_0_videos_98c0832f" formatted="false">{0} videos</string>
+    <string name="mt_0_week_ago_106bd82e" formatted="false">{0} week ago</string>
+    <string name="mt_0_weeks_ago_1c6ceee1" formatted="false">{0} weeks ago</string>
+    <string name="mt_0_year_ago_e64ebe57" formatted="false">{0} year ago</string>
+    <string name="mt_0_years_ago_cd38857a" formatted="false">{0} years ago</string>
+    <string name="mt_0_paused_while_incognito_is_on_8b2a1828" formatted="false">{0} · Paused while Incognito is on</string>
+    <string name="mt_0_6a76a5b4" formatted="false">{0}%</string>
+    <string name="mt_0_format_1_b23817f5" formatted="false">{0}, format {1}</string>
+    <string name="mt_0_via_1_f54bf6e0" formatted="false">{0}, via {1}</string>
+    <string name="mt_0_your_contributions_ad43041d" formatted="false">{0}, your contributions</string>
+    <string name="mt_0_youtube_no_longer_accepts_this_browser_e0110909" formatted="false">{0}: YouTube no longer accepts this browser session, so videos you watch here don\'t reach your YouTube history. Connect it again</string>
+    <string name="mt_0_x_speed_6ee75d94" formatted="false">{0}x speed</string>
+    <string name="mt_0_1_2_3_left_585e57fb" formatted="false">{0}{1}%, {2}, {3} left</string>
+    <string name="mt_live_ee00ecc0" formatted="false">● LIVE</string>
+</resources>

@@ -1,0 +1,524 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import type {
+  AccountProfile,
+  AppSettings,
+  RouteEntry,
+  ScreenName,
+  VideoItem,
+  WatchPanel,
+  WatchState,
+} from './types';
+import { NavRail } from './components/NavRail';
+import { OledScreensaver } from './components/OledScreensaver';
+import { Focusable } from './components/Focusable';
+import { HomeScreen } from './screens/HomeScreen';
+import { SearchScreen } from './screens/SearchScreen';
+import { ChannelScreen } from './screens/ChannelScreen';
+import { PlaylistScreen } from './screens/PlaylistScreen';
+import { SubscriptionsScreen } from './screens/SubscriptionsScreen';
+import { LibraryScreen } from './screens/LibraryScreen';
+import { ShortsScreen } from './screens/ShortsScreen';
+import { MusicScreen } from './screens/MusicScreen';
+import { AccountScreen } from './screens/AccountScreen';
+import { LanCastScreen } from './screens/LanCastScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { WatchScreen } from './screens/WatchScreen';
+import { myTubeClient } from './luna';
+import { loadLocalSettings } from './lib/storage';
+import { reduceBack } from './lib/backStack';
+import { parseRelaunchParams } from './lib/relaunch';
+import { focusManager, isBackKey, isOkKey, keyToDirection } from './lib/spatialNav';
+import { setLocale, t } from './i18n';
+
+declare global {
+  interface Window {
+    PalmSystem?: {
+      activate?: () => void;
+    };
+  }
+}
+
+function parseInitialRoute(): { route: RouteEntry; watch: WatchState | null; expandRail: boolean; openPanel: WatchPanel } {
+  const params = new URLSearchParams(window.location.search);
+  const screenParam = params.get('screen') as ScreenName | null;
+  const watchParam = params.get('watch');
+  const panelParam = params.get('panel') as WatchPanel;
+  const expandRail = params.get('rail') === '1';
+
+  const validScreens: ScreenName[] = [
+    'home',
+    'search',
+    'subscriptions',
+    'shorts',
+    'music',
+    'library',
+    'channel',
+    'playlist',
+    'account',
+    'lancast',
+    'settings',
+  ];
+
+  const screen: ScreenName =
+    screenParam && validScreens.includes(screenParam) ? screenParam : 'home';
+
+  return {
+    route: {
+      screen,
+      id: params.get('id') || undefined,
+    },
+    watch: watchParam ? { videoId: watchParam } : null,
+    expandRail,
+    openPanel: panelParam || null,
+  };
+}
+
+function isEditableFocused(): boolean {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName.toLowerCase();
+  return tag === 'input' || tag === 'textarea' || (el as HTMLElement).isContentEditable;
+}
+
+export const App: React.FC = () => {
+  const initial = parseInitialRoute();
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const loaded = loadLocalSettings();
+    setLocale(loaded.language);
+    return loaded;
+  });
+  const [account, setAccount] = useState<AccountProfile>({ signedIn: false });
+  const [route, setRoute] = useState<RouteEntry>(initial.route);
+  const [history, setHistory] = useState<RouteEntry[]>([]);
+  const [railExpanded, setRailExpanded] = useState(initial.expandRail);
+  const [watch, setWatch] = useState<WatchState | null>(initial.watch);
+  const [watchOsdOpen, setWatchOsdOpen] = useState(Boolean(initial.watch));
+  const [watchPanel, setWatchPanel] = useState<WatchPanel>(initial.openPanel);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [screensaverOpen, setScreensaverOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [, setLocaleTick] = useState(0);
+
+  // Sync theme / accent / language tokens onto <html>
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme;
+    document.documentElement.dataset.accent = settings.accent;
+    setLocale(settings.language);
+    setLocaleTick((n) => n + 1);
+  }, [settings.theme, settings.accent, settings.language]);
+
+  // Hydrate settings & auth from Luna service (or mock)
+  useEffect(() => {
+    myTubeClient.loadSettings().then((s) => setSettings(s));
+    myTubeClient.authStatus().then((a) => setAccount(a));
+  }, []);
+
+  // Official LG webOS relaunch handler (W03 — handlesRelaunch: true)
+  useEffect(() => {
+    const onRelaunch = (evt: Event) => {
+      try {
+        window.PalmSystem?.activate?.();
+      } catch {
+        // Not running on real webOS firmware
+      }
+      const action = parseRelaunchParams((evt as CustomEvent).detail);
+      if (action.kind === 'video' && action.videoId) {
+        setRailExpanded(false);
+        setWatch({ videoId: action.videoId, initialSec: action.startSec ?? 0 });
+        setWatchOsdOpen(true);
+        setWatchPanel(null);
+        setStatsOpen(false);
+      } else if (action.kind === 'playlist' && action.playlistId) {
+        setWatch(null);
+        setWatchPanel(null);
+        setWatchOsdOpen(false);
+        setRailExpanded(false);
+        setRoute({ screen: 'playlist', id: action.playlistId });
+      }
+    };
+    document.addEventListener('webOSRelaunch', onRelaunch);
+    return () => document.removeEventListener('webOSRelaunch', onRelaunch);
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      void myTubeClient.saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  const navigate = useCallback(
+    (next: RouteEntry, pushHistory = true) => {
+      setWatch(null);
+      setWatchPanel(null);
+      setWatchOsdOpen(false);
+      setRailExpanded(false);
+      if (pushHistory) {
+        setHistory((h) => [...h.slice(-12), route]);
+      } else {
+        setHistory([]);
+      }
+      setRoute(next);
+      focusManager.setActiveScope('main');
+      window.setTimeout(() => {
+        focusManager.focusScope('main');
+      }, 60);
+    },
+    [route]
+  );
+
+  const openWatch = useCallback(
+    (
+      video: VideoItem,
+      queue?: readonly VideoItem[],
+      queueIndex?: number,
+      audioOnly = false,
+      openComments = false
+    ) => {
+      setRailExpanded(false);
+      const resolvedQueue = queue && queue.length ? [...queue] : [video];
+      const resolvedIdx =
+        queueIndex !== undefined && queueIndex >= 0 && queueIndex < resolvedQueue.length
+          ? queueIndex
+          : resolvedQueue.findIndex((item) => item.id === video.id);
+      setWatch({
+        videoId: video.id,
+        initialSec: video.resumeSec ?? 0,
+        initialTitle: video.title,
+        initialChannelName: video.channelName,
+        initialThumbnail: video.thumbnail,
+        audioOnly,
+        queue: resolvedQueue,
+        queueIndex: resolvedIdx >= 0 ? resolvedIdx : 0,
+      });
+      setWatchOsdOpen(true);
+      setWatchPanel(openComments ? 'comments' : null);
+      setStatsOpen(false);
+    },
+    []
+  );
+
+  const playQueueOffset = useCallback(
+    (offset: 1 | -1) => {
+      if (!watch?.queue?.length) return;
+      const curIdx = watch.queueIndex ?? 0;
+      const nextIdx = curIdx + offset;
+      if (nextIdx < 0 || nextIdx >= watch.queue.length) return;
+      const target = watch.queue[nextIdx];
+      openWatch(target, watch.queue, nextIdx, watch.audioOnly);
+    },
+    [watch, openWatch]
+  );
+
+  // Global 5-way D-pad + webOS Back (461) + Magic Remote coexistence
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const kc = e.keyCode;
+
+      if (screensaverOpen) {
+        e.preventDefault();
+        setScreensaverOpen(false);
+        return;
+      }
+
+      // Allow native <input> / <textarea> typing & Vietnamese IME freely (W17)
+      if (isEditableFocused()) {
+        if (isBackKey(kc, e.key)) {
+          e.preventDefault();
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
+        return;
+      }
+
+      if (isBackKey(kc, e.key)) {
+        e.preventDefault();
+        const outcome = reduceBack({
+          exitConfirmOpen,
+          statsOpen,
+          screensaverOpen,
+          watch,
+          watchOsdOpen,
+          watchPanel,
+          railExpanded,
+          history,
+          current: route,
+        });
+        setExitConfirmOpen(outcome.next.exitConfirmOpen);
+        setStatsOpen(outcome.next.statsOpen);
+        setScreensaverOpen(outcome.next.screensaverOpen);
+        setWatch(outcome.next.watch);
+        setWatchOsdOpen(outcome.next.watchOsdOpen);
+        setWatchPanel(outcome.next.watchPanel);
+        setRailExpanded(outcome.next.railExpanded);
+        setHistory(outcome.next.history);
+        setRoute(outcome.next.current);
+        if (outcome.action === 'close_player') {
+          focusManager.setActiveScope('main');
+          window.setTimeout(() => focusManager.focusScope('main'), 50);
+        }
+        return;
+      }
+
+      if (exitConfirmOpen) {
+        const dir = keyToDirection(kc, e.key);
+        if (dir) {
+          e.preventDefault();
+          focusManager.move(dir, ['modal']);
+        } else if (isOkKey(kc, e.key)) {
+          e.preventDefault();
+          focusManager.activateFocused();
+        }
+        return;
+      }
+
+      const dir = keyToDirection(kc, e.key);
+      if (dir) {
+        if (watch) {
+          if (watchPanel) {
+            e.preventDefault();
+            const moved = focusManager.move(dir, ['panel']);
+            // Allow D-pad Up/Down scrolling inside overflowing Comments / Chat panels (W12)
+            if (!moved && (dir === 'down' || dir === 'up')) {
+              const scroller = document.querySelector('.watch-side-panel .scroll-y');
+              if (scroller) {
+                scroller.scrollTop += dir === 'down' ? 180 : -180;
+              }
+            }
+          } else {
+            // Seekbar Left/Right handled inside WatchScreen
+            const fid = focusManager.getFocusedId();
+            if (
+              (dir === 'left' || dir === 'right') &&
+              (!watchOsdOpen || fid === 'osd:seekbar')
+            ) {
+              return;
+            }
+            e.preventDefault();
+            focusManager.move(dir, ['osd']);
+          }
+          return;
+        }
+
+        e.preventDefault();
+        if (railExpanded) {
+          if (dir === 'right') {
+            setRailExpanded(false);
+            focusManager.setActiveScope('main');
+            focusManager.focusScope('main');
+          } else {
+            focusManager.move(dir, ['rail']);
+          }
+        } else {
+          const moved = focusManager.move(dir, ['main']);
+          if (!moved && dir === 'left') {
+            setRailExpanded(true);
+            focusManager.setActiveScope('rail');
+            focusManager.focus(
+              `rail:${route.screen === 'channel' || route.screen === 'playlist' ? 'home' : route.screen}`
+            );
+          }
+        }
+        return;
+      }
+
+      if (isOkKey(kc, e.key)) {
+        if (watch && !watchPanel) {
+          const fid = focusManager.getFocusedId();
+          if (!watchOsdOpen || fid === 'osd:seekbar') return;
+        }
+        e.preventDefault();
+        focusManager.activateFocused();
+      }
+    };
+
+    const onPointerMove = () => {
+      focusManager.setInputMode('pointer');
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousemove', onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousemove', onPointerMove);
+    };
+  }, [
+    exitConfirmOpen,
+    history,
+    railExpanded,
+    route,
+    screensaverOpen,
+    statsOpen,
+    watch,
+    watchOsdOpen,
+    watchPanel,
+  ]);
+
+  // Focus modal confirm/cancel when opened
+  useEffect(() => {
+    if (exitConfirmOpen) {
+      focusManager.setActiveScope('modal');
+      window.setTimeout(() => focusManager.focus('modal:cancel'), 30);
+    }
+  }, [exitConfirmOpen]);
+
+  return (
+    <div className="tv-shell">
+      <NavRail
+        expanded={railExpanded}
+        activeScreen={route.screen}
+        account={account}
+        incognito={settings.incognito}
+        onSelect={(screen) => navigate({ screen }, false)}
+        onExpand={() => setRailExpanded(true)}
+        onCollapse={() => setRailExpanded(false)}
+      />
+
+      <main className="tv-stage" aria-hidden={Boolean(watch)}>
+        {route.screen === 'home' && (
+          <HomeScreen
+            hideShorts={settings.hideShorts}
+            hideLive={settings.hideLive}
+            hideWatched={settings.hideWatched}
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+          />
+        )}
+        {route.screen === 'search' && (
+          <SearchScreen onOpenWatch={(v, q, i) => openWatch(v, q, i)} />
+        )}
+        {route.screen === 'subscriptions' && (
+          <SubscriptionsScreen
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+            onOpenChannel={(id) => navigate({ screen: 'channel', id })}
+          />
+        )}
+        {route.screen === 'shorts' && (
+          <ShortsScreen
+            onOpenWatch={(v, q, i, openComments) =>
+              openWatch(v, q, i, false, openComments)
+            }
+            disabled={railExpanded || exitConfirmOpen || Boolean(watch)}
+          />
+        )}
+        {route.screen === 'music' && (
+          <MusicScreen
+            onOpenAudio={(v, q, i) => openWatch(v, q, i, true)}
+            onStartScreensaver={() => setScreensaverOpen(true)}
+          />
+        )}
+        {route.screen === 'library' && (
+          <LibraryScreen
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+            onOpenPlaylist={(id) => navigate({ screen: 'playlist', id })}
+          />
+        )}
+        {route.screen === 'channel' && (
+          <ChannelScreen
+            channelId={route.id || 'UC_vn_tech'}
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+            onOpenPlaylist={(id) => navigate({ screen: 'playlist', id })}
+          />
+        )}
+        {route.screen === 'playlist' && (
+          <PlaylistScreen
+            playlistId={route.id || 'PL_4k_demo'}
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+          />
+        )}
+        {route.screen === 'account' && (
+          <AccountScreen
+            account={account}
+            customClientId={settings.customOAuthClientId}
+            customClientSecret={settings.customOAuthClientSecret}
+            onAccountChange={(next) => setAccount(next)}
+          />
+        )}
+        {route.screen === 'lancast' && (
+          <LanCastScreen
+            onCastVideo={(videoId, startSec) => {
+              setWatch({ videoId, initialSec: startSec ?? 0 });
+              setWatchOsdOpen(true);
+              setWatchPanel(null);
+              setStatsOpen(false);
+            }}
+          />
+        )}
+        {route.screen === 'settings' && (
+          <SettingsScreen settings={settings} onUpdate={updateSettings} />
+        )}
+      </main>
+
+      {watch && (
+        <WatchScreen
+          videoId={watch.videoId}
+          initialSec={watch.initialSec}
+          initialTitle={watch.initialTitle}
+          initialChannelName={watch.initialChannelName}
+          initialThumbnail={watch.initialThumbnail}
+          initialAudioOnly={watch.audioOnly}
+          settings={settings}
+          osdOpen={watchOsdOpen}
+          panel={watchPanel}
+          statsOpen={statsOpen}
+          onSetOsdOpen={setWatchOsdOpen}
+          onSetPanel={setWatchPanel}
+          onToggleStats={() => setStatsOpen((s) => !s)}
+          onUpdateSettings={updateSettings}
+          onOpenChannel={(id) => navigate({ screen: 'channel', id })}
+          onOpenVideo={(v) => openWatch(v, watch.queue, watch.queueIndex)}
+          onNextVideo={
+            watch.queue && (watch.queueIndex ?? 0) + 1 < watch.queue.length
+              ? () => playQueueOffset(1)
+              : undefined
+          }
+          onPrevVideo={
+            watch.queue && (watch.queueIndex ?? 0) > 0
+              ? () => playQueueOffset(-1)
+              : undefined
+          }
+        />
+      )}
+
+      <OledScreensaver
+        visible={screensaverOpen}
+        subtitle="MyTube · OLED Black"
+        onDismiss={() => setScreensaverOpen(false)}
+      />
+
+      {exitConfirmOpen && (
+        <div className="tv-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="tv-modal">
+            <h2 className="stage-title" style={{ fontSize: 26 }}>
+              {t('Exit MyTube?')}
+            </h2>
+            <div className="tv-modal-actions">
+              <Focusable
+                focusId="modal:cancel"
+                scope="modal"
+                className="pill-btn"
+                onClick={() => setExitConfirmOpen(false)}
+              >
+                {t('Cancel')}
+              </Focusable>
+              <Focusable
+                focusId="modal:exit"
+                scope="modal"
+                className="pill-btn is-accent"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  if (window.webOS?.platformBack) {
+                    window.webOS.platformBack();
+                  } else {
+                    window.close();
+                  }
+                }}
+              >
+                {t('Exit')}
+              </Focusable>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

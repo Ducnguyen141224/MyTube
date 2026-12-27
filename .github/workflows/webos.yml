@@ -1,0 +1,75 @@
+name: LG webOS CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'webos/**'
+      - 'shared/**'
+      - '.github/workflows/webos.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'webos/**'
+      - 'shared/**'
+      - '.github/workflows/webos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install @webos-tools/cli
+        run: npm install -g @webos-tools/cli@3.2.6
+
+      - name: Check shared i18n parity
+        run: node shared/i18n/check-parity.mjs
+
+      - name: Install, typecheck, test, and build webOS Luna service
+        working-directory: webos/service
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+          npm run check-rss
+
+      - name: Install, typecheck, test, and build webOS app
+        working-directory: webos/app
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Package .ipk with ares-package
+        run: |
+          node webos/packaging/build-ipk.mjs
+          IPK=$(ls webos/packaging/dist/*.ipk | head -n 1)
+          SIZE_BYTES=$(stat -c%s "$IPK")
+          echo "Packaged $IPK ($SIZE_BYTES bytes)"
+          if [ "$SIZE_BYTES" -gt 20971520 ]; then
+            echo "ERROR: .ipk exceeds 20 MB budget ($SIZE_BYTES bytes)"
+            exit 1
+          fi
+          sha256sum webos/packaging/dist/*.ipk > webos/packaging/dist/SHA256SUMS.txt
+
+      - name: Upload webOS .ipk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mytube-webos-ipk
+          path: |
+            webos/packaging/dist/*.ipk
+            webos/packaging/dist/SHA256SUMS.txt
+          if-no-files-found: error
