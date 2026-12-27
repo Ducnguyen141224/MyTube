@@ -564,8 +564,8 @@ class AppUpdater(
         }
 
     companion object {
-        /** Empty by default — no fake/placeholder update repo hardcoded! */
-        const val DEFAULT_REPO = ""
+        /** Default official public GitHub Releases repository for MyTube. */
+        const val DEFAULT_REPO = "Ducnguyen141224/MyTube"
         const val AUTO_CHECK_INTERVAL_MS: Long = 6L * 3_600_000L
         const val MIN_FREE_SPACE_BYTES: Long = 16L * 1024L * 1024L
 

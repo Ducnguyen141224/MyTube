@@ -117,8 +117,8 @@ data class AppSettings(
     // Optional custom OAuth override (blank = public TV client creds)
     val oauthClientId: String = "",
     val oauthClientSecret: String = "",
-    // Updates (empty repo = unconfigured; no fake/placeholder repo)
-    val updateRepo: String = "",
+    // Updates (defaults to official public GitHub repository; clear to disable)
+    val updateRepo: String = com.mytube.tv.core.update.AppUpdater.DEFAULT_REPO,
     val updateIncludePrerelease: Boolean = false,
     val lastUpdateCheckMs: Long = 0L,
     val checkUpdates: Boolean = true,

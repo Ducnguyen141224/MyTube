@@ -79,7 +79,7 @@ export function defaultSettings(): Settings {
     blockedKeywords: [],
     oauthClientId: '',
     oauthClientSecret: '',
-    updateRepo: '',
+    updateRepo: 'Ducnguyen141224/MyTube',
     sleepTimerMins: 0,
     autoplay: true,
     captionsAutoEnable: false,

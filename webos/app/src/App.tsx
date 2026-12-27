@@ -107,9 +107,21 @@ export const App: React.FC = () => {
     setLocaleTick((n) => n + 1);
   }, [settings.theme, settings.accent, settings.language]);
 
-  // Hydrate settings & auth from Luna service (or mock)
+  // Hydrate settings & auth from Luna service (or mock), plus throttled update check
   useEffect(() => {
-    myTubeClient.loadSettings().then((s) => setSettings(s));
+    myTubeClient.loadSettings().then((s) => {
+      setSettings(s);
+      if (s.updateAutoCheck && s.updateRepo.trim()) {
+        myTubeClient
+          .updateCheck({
+            currentVersion: '1.0.0',
+            repo: s.updateRepo.trim(),
+            includePrerelease: s.updateIncludePrerelease,
+            force: false,
+          })
+          .catch(() => undefined);
+      }
+    });
     myTubeClient.authStatus().then((a) => setAccount(a));
   }, []);
 

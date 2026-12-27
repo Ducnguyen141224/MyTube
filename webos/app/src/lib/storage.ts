@@ -47,8 +47,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   proxyUrl: '',
   customOAuthClientId: '',
   customOAuthClientSecret: '',
-  updateRepo: '',
-  updateAutoCheck: false,
+  updateRepo: 'Ducnguyen141224/MyTube',
+  updateAutoCheck: true,
   updateIncludePrerelease: false,
 };
 

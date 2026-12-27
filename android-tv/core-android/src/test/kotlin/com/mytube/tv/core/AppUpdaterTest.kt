@@ -88,7 +88,7 @@ class AppUpdaterTest {
         assertTrue(AppUpdater.isHttpsGitHubAssetUrl("https://github.com/org/repo/releases/download/v1.1.0/app.apk", "org/repo"))
         assertFalse(AppUpdater.isHttpsGitHubAssetUrl("http://github.com/org/repo/releases/download/v1.1.0/app.apk", "org/repo"))
         assertFalse(AppUpdater.isHttpsGitHubAssetUrl("https://github.com/evil/repo/releases/download/v1.1.0/app.apk", "org/repo"))
-        assertEquals("", AppUpdater.DEFAULT_REPO)
+        assertEquals("Ducnguyen141224/MyTube", AppUpdater.DEFAULT_REPO)
     }
 
     @Test

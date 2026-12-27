@@ -123,6 +123,13 @@ fun MyTubeTvRoot(
         }
     }
 
+    // Throttled startup update check (at most once every 6 hours)
+    LaunchedEffect(settings.checkUpdates, settings.updateRepo) {
+        if (settings.checkUpdates && settings.updateRepo.isNotBlank()) {
+            app.core.appUpdater.checkForUpdate(manual = false)
+        }
+    }
+
     // Auto-dismiss double-Back exit toast after 2 seconds
     LaunchedEffect(navState.showExitToast) {
         if (navState.showExitToast) {
