@@ -82,7 +82,7 @@ fun LiveChatList(
                     .padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                TvAvatar(msg.avatarUrl, 28.dp)
+                TvAvatar(url = msg.avatarUrl, size = 28.dp, name = msg.author)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     val line = buildAnnotatedString {

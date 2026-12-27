@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { HomeResponse, VideoItem } from '../types';
+import type { HomeResponse, VideoItem, VideoShelf } from '../types';
 import { Focusable } from '../components/Focusable';
 import { VirtualizedShelf } from '../components/VirtualizedShelf';
 import { myTubeClient } from '../luna';
@@ -21,8 +21,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenWatch,
 }) => {
   const [data, setData] = useState<HomeResponse | null>(null);
+  const [continueItems, setContinueItems] = useState<VideoItem[]>([]);
   const [activeChip, setActiveChip] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const guardRef = useRef(new RequestGuard());
   const focusTimerRef = useRef<number | null>(null);
@@ -40,7 +42,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         if (focusTimerRef.current) window.clearTimeout(focusTimerRef.current);
         focusTimerRef.current = window.setTimeout(() => {
           if (!focusManager.getFocusedId()?.startsWith('rail:')) {
-            focusManager.focus('shelf:shelf_continue:0', { scroll: false }) ||
+            const firstShelfId = res.shelves[0]?.id;
+            (firstShelfId && focusManager.focus(`shelf:${firstShelfId}:0`, { scroll: false })) ||
               focusManager.focusScope('main');
           }
         }, 50);
@@ -52,8 +55,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       });
   }, []);
 
+  const loadMoreShelves = useCallback(() => {
+    if (!data?.continuation || loadingMore) return;
+    const reqId = guardRef.current.next();
+    setLoadingMore(true);
+    myTubeClient
+      .home({
+        chipParams: activeChip !== 'all' ? activeChip : undefined,
+        continuation: data.continuation,
+      })
+      .then((res) => {
+        if (!guardRef.current.isLatest(reqId)) return;
+        setData((prev) => {
+          if (!prev) return res;
+          const seen = new Set(prev.shelves.map((s) => s.id));
+          const merged = [
+            ...prev.shelves,
+            ...res.shelves.filter((s) => !seen.has(s.id)).map((s, i) => ({
+              ...s,
+              id: `${s.id}_p${prev.shelves.length + i}`,
+            })),
+          ];
+          return {
+            ...prev,
+            shelves: merged,
+            continuation: res.continuation,
+          };
+        });
+        setLoadingMore(false);
+      })
+      .catch(() => {
+        if (!guardRef.current.isLatest(reqId)) return;
+        setLoadingMore(false);
+      });
+  }, [data?.continuation, loadingMore, activeChip]);
+
   useEffect(() => {
     load();
+    myTubeClient
+      .library()
+      .then((lib) => {
+        const resumable = lib.history
+          .filter(
+            (v) =>
+              (typeof v.resumePercent === 'number' && v.resumePercent > 0) ||
+              (typeof v.resumeSec === 'number' && v.resumeSec > 0)
+          )
+          .slice(0, 8);
+        setContinueItems(resumable);
+      })
+      .catch(() => {});
     return () => {
       guardRef.current.invalidate();
       if (focusTimerRef.current) window.clearTimeout(focusTimerRef.current);
@@ -88,8 +139,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       return true;
     });
 
+  const shelves: VideoShelf[] = [];
+  if (activeChip === 'all' && continueItems.length > 0) {
+    shelves.push({
+      id: 'shelf_continue_watching',
+      title: t('Continue watching'),
+      kind: 'videos',
+      items: continueItems,
+    });
+  }
+  shelves.push(...data.shelves);
+
   return (
-    <div>
+    <div className="home-view">
       {data.chips.length > 0 && (
         <div className="chips-row scroll-x" role="tablist" aria-label={t('Filters')}>
           {data.chips.map((chip) => (
@@ -114,7 +176,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       )}
 
-      {data.shelves.map((shelf) => {
+      {shelves.map((shelf) => {
         if (shelf.kind === 'shorts' && hideShorts) return null;
         const filtered = filterVideos(shelf.items);
         if (!filtered.length) return null;
@@ -129,6 +191,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         );
       })}
+
+      {data.continuation && (
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 32px' }}>
+          <Focusable
+            focusId="home:more"
+            className="pill-btn"
+            onClick={loadMoreShelves}
+          >
+            {loadingMore ? t('Loading…') : t('Load more shelves')}
+          </Focusable>
+        </div>
+      )}
     </div>
   );
 };

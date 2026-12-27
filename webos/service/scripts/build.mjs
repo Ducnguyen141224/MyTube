@@ -9,10 +9,35 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const ejsSrcDir = path.resolve(rootDir, '..', '..', 'shared', 'ejs');
 const ejsDstDir = path.join(distDir, 'ejs');
+const appInfoPath = path.resolve(rootDir, '..', 'packaging', 'appinfo.json');
+const pkgPath = path.join(rootDir, 'package.json');
 const buildTests = process.argv.includes('--test');
+
+function readServiceVersion() {
+  try {
+    if (fs.existsSync(appInfoPath)) {
+      const info = JSON.parse(fs.readFileSync(appInfoPath, 'utf8'));
+      if (info && typeof info.version === 'string' && info.version.trim()) {
+        return info.version.trim();
+      }
+    }
+  } catch {
+    // fallback to package.json
+  }
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) {
+      return pkg.version.trim();
+    }
+  } catch {
+    // fallback
+  }
+  return '0.0.0';
+}
 
 async function main() {
   fs.mkdirSync(distDir, { recursive: true });
+  const serviceVersion = readServiceVersion();
 
   const result = await esbuild.build({
     entryPoints: [path.join(rootDir, 'src', 'index.ts')],
@@ -22,6 +47,9 @@ async function main() {
     format: 'cjs',
     outfile: path.join(distDir, 'index.js'),
     external: ['webos-service'],
+    define: {
+      __SERVICE_VERSION__: JSON.stringify(serviceVersion),
+    },
     minify: true,
     sourcemap: false,
     metafile: true,

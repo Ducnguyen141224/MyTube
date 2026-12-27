@@ -159,7 +159,7 @@ fun CommentsListPanel(
                     .padding(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                TvAvatar(comment.avatarUrl, 34.dp)
+                TvAvatar(url = comment.avatarUrl, size = 34.dp, name = comment.author)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

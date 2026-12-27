@@ -1185,6 +1185,7 @@ button {
 /* ==================== SUBSCRIPTIONS ==================== */
 .channel-strip {
   display: flex;
+  align-items: center;
   gap: 18px;
   padding: 8px 4px 18px;
 }
@@ -1369,4 +1370,128 @@ button {
   justify-content: center;
   gap: 16px;
   margin-top: 26px;
+}
+
+/* ==================== v1.0.1 AVATAR FALLBACK, BADGE, UPDATE BANNER & HD POLISH ==================== */
+.channel-avatar-img {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  display: block;
+}
+
+.channel-avatar-fallback {
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+  user-select: none;
+}
+
+.rail-badge-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff0033;
+  border: 1.5px solid var(--bg-rail);
+}
+
+.channel-chip-card.is-selected {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.channel-chip-card.is-selected .channel-avatar-img,
+.channel-chip-card.is-selected .channel-avatar-fallback {
+  box-shadow: 0 0 0 2.5px var(--accent);
+}
+
+/* Authentic YouTube on TV 2025/2026 Focus Cushion & Ring */
+.video-card.is-focused {
+  transform: scale(1.05);
+}
+
+.video-card.is-focused .video-thumb-wrap {
+  border: 3px solid #ffffff;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
+}
+
+.update-banner {
+  position: fixed;
+  top: var(--safe-y);
+  right: var(--safe-x);
+  width: 440px;
+  max-width: calc(100vw - 120px);
+  background: #181818;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  z-index: 95;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+}
+
+:root[data-theme="oled"] .update-banner {
+  background: #0d0d0d;
+}
+
+.update-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.update-banner-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff0033;
+  flex-shrink: 0;
+}
+
+.update-banner-body {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.update-banner-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Crisp 1280x720 (HD) proportions */
+@media (max-width: 1400px) {
+  .video-card {
+    width: 288px;
+  }
+  .short-card {
+    width: 184px;
+  }
+  .shelf-track {
+    gap: 18px;
+    padding: 12px 10px 14px;
+  }
+  .shelf-block {
+    margin-bottom: 20px;
+  }
+  .update-banner {
+    width: 390px;
+  }
 }

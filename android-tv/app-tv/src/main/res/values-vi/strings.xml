@@ -35,6 +35,7 @@
     <string name="mt_accessibility_84b3d09f" formatted="false">Hỗ trợ tiếp cận</string>
     <string name="mt_account_59f8a2fc" formatted="false">Tài khoản</string>
     <string name="mt_account_connected_ad9bf5db" formatted="false">Đã kết nối tài khoản</string>
+    <string name="mt_account_history_4b29a6d4" formatted="false">Lịch sử tài khoản</string>
     <string name="mt_action_0a77a91f" formatted="false">Hành động</string>
     <string name="mt_ad_free_youtube_for_tv_c03ec873" formatted="false">YouTube không quảng cáo cho TV</string>
     <string name="mt_add_a_keyword_and_press_enter_147763ac" formatted="false">Thêm từ khóa rồi nhấn Enter</string>
@@ -207,6 +208,7 @@
     <string name="mt_connected_as_0_what_you_watch_now_shows__d26e3727" formatted="false">Đã kết nối dưới tên {0}. Những gì bạn xem từ giờ sẽ hiện trong lịch sử YouTube.</string>
     <string name="mt_connection_speed_d69ff186" formatted="false">Tốc độ kết nối</string>
     <string name="mt_content_filters_420d3469" formatted="false">Bộ lọc nội dung</string>
+    <string name="mt_continue_watching_f7214299" formatted="false">Tiếp tục xem</string>
     <string name="mt_controls_shade_3c53f8fa" formatted="false">Lớp phủ điều khiển</string>
     <string name="mt_cool_706a76dc" formatted="false">Lạnh</string>
     <string name="mt_copied_to_clipboard_bd385078" formatted="false">Đã sao chép vào bộ nhớ tạm</string>
@@ -541,11 +543,14 @@
     <string name="mt_live_chat_is_read_only_3ed88ca0" formatted="false">Trò chuyện trực tiếp ở chế độ chỉ đọc</string>
     <string name="mt_live_viewers_0_a7c1bbb8" formatted="false">{0} người đang xem</string>
     <string name="mt_load_more_2b7b053e" formatted="false">Tải thêm</string>
+    <string name="mt_load_more_shelves_3d03a11a" formatted="false">Tải thêm kệ video</string>
     <string name="mt_load_older_videos_987e0fc9" formatted="false">Tải video cũ hơn</string>
     <string name="mt_loading_chat_98798787" formatted="false">Đang tải cuộc trò chuyện…</string>
+    <string name="mt_loading_subscriptions_74535de9" formatted="false">Đang tải kênh đăng ký…</string>
     <string name="mt_loading_your_youtube_playlists_1e8d0ece" formatted="false">Đang tải danh sách phát YouTube của bạn…</string>
     <string name="mt_loading_your_stats_3d41f5e9" formatted="false">Đang tải số liệu của bạn…</string>
     <string name="mt_loading_2e7e4ae3" formatted="false">Đang tải…</string>
+    <string name="mt_local_playlists_693e5fdf" formatted="false">Danh sách phát cục bộ</string>
     <string name="mt_local_private_5aa6b63f" formatted="false">Trên máy, riêng tư</string>
     <string name="mt_longest_6100f455" formatted="false">Dài nhất</string>
     <string name="mt_looking_for_comments_with_timestamps_0_c_91d7c620" formatted="false">Đang tìm bình luận có mốc thời gian… (đã xem {0})</string>
@@ -579,6 +584,7 @@
     <string name="mt_miniplayer_a89a1cd3" formatted="false">Trình phát thu nhỏ</string>
     <string name="mt_mongolian_9d0c281f" formatted="false">Tiếng Mông Cổ</string>
     <string name="mt_monospace_ea8c5a04" formatted="false">Đơn cách</string>
+    <string name="mt_more_recommendations_9f709898" formatted="false">Đề xuất thêm</string>
     <string name="mt_most_replayed_graph_d696cbcc" formatted="false">Biểu đồ phát lại nhiều nhất</string>
     <string name="mt_move_down_2b87faa8" formatted="false">Di chuyển xuống</string>
     <string name="mt_move_to_the_next_short_when_one_ends_d8033b3b" formatted="false">Chuyển sang Short tiếp theo khi một Short kết thúc</string>
@@ -604,8 +610,10 @@
     <string name="mt_network_6974ad65" formatted="false">Mạng</string>
     <string name="mt_new_sponsorblock_id_created_5827480d" formatted="false">Đã tạo ID SponsorBlock mới</string>
     <string name="mt_new_zealand_23dc5780" formatted="false">New Zealand</string>
+    <string name="mt_new_from_subscriptions_199a34bd" formatted="false">Mới từ kênh đăng ký</string>
     <string name="mt_new_playlist_3b45bd85" formatted="false">Danh sách phát mới</string>
     <string name="mt_new_profile_ccc5c18c" formatted="false">Hồ sơ mới</string>
+    <string name="mt_new_update_available_v_0_195adce7" formatted="false">Có bản cập nhật mới: v{0}</string>
     <string name="mt_new_version_53af745d" formatted="false">Phiên bản mới</string>
     <string name="mt_newpipeextractor_fallback_7ee8c7cf" formatted="false">Nguồn dự phòng NewPipeExtractor</string>
     <string name="mt_newest_324b6d0b" formatted="false">Mới nhất</string>
@@ -615,6 +623,7 @@
     <string name="mt_next_frame_1d59a505" formatted="false">Khung hình tiếp theo</string>
     <string name="mt_nigeria_d1d1ca2c" formatted="false">Nigeria</string>
     <string name="mt_no_shorts_found_2cb9bcb5" formatted="false">Không tìm thấy Shorts nào</string>
+    <string name="mt_no_account_watch_history_found_ee2f81a6" formatted="false">Không tìm thấy lịch sử xem trên tài khoản</string>
     <string name="mt_no_blocked_channels_6a70ecee" formatted="false">Chưa có kênh nào bị chặn</string>
     <string name="mt_no_captions_available_996f218a" formatted="false">Không có phụ đề</string>
     <string name="mt_no_chapters_available_ef86799f" formatted="false">Video không có chương</string>
@@ -780,11 +789,13 @@
     <string name="mt_recent_searches_e8d581b2" formatted="false">Tìm kiếm gần đây</string>
     <string name="mt_recent_uploads_8e9a2874" formatted="false">Video mới tải lên</string>
     <string name="mt_recently_uploaded_a126b87b" formatted="false">Tải lên gần đây</string>
+    <string name="mt_recommended_7865024c" formatted="false">Đề xuất cho bạn</string>
     <string name="mt_reconnecting_to_mytube_service_717d3da4" formatted="false">Đang kết nối lại với dịch vụ nền MyTube…</string>
     <string name="mt_red_a37f187c" formatted="false">Đỏ</string>
     <string name="mt_red_skip_vote_sponsor_bc19494a" formatted="false">Đỏ: Bỏ qua / bình chọn SponsorBlock</string>
     <string name="mt_reduces_buffer_and_image_cache_size_for__fcf25748" formatted="false">Giảm bộ đệm và bộ nhớ ảnh cho TV box 1–2 GB RAM và TV đời cũ</string>
     <string name="mt_refresh_0815aad4" formatted="false">Làm mới</string>
+    <string name="mt_refreshing_history_d3b758ee" formatted="false">Đang làm mới lịch sử…</string>
     <string name="mt_refreshing_0_1_977d2a04" formatted="false">Đang làm mới {0}/{1}…</string>
     <string name="mt_refreshing_df2738c6" formatted="false">Đang làm mới…</string>
     <string name="mt_region_492e789d" formatted="false">Khu vực</string>
@@ -909,6 +920,7 @@
     <string name="mt_shuffle_92e2b8ee" formatted="false">Trộn bài</string>
     <string name="mt_sideloaded_apk_update_dd6b415e" formatted="false">Cập nhật qua APK cài ngoài</string>
     <string name="mt_sign_in_744be623" formatted="false">Đăng nhập</string>
+    <string name="mt_sign_in_now_664ffcdb" formatted="false">Đăng nhập ngay</string>
     <string name="mt_sign_in_required_for_this_video_7db9de0a" formatted="false">Cần đăng nhập để xem video này</string>
     <string name="mt_sign_in_through_your_browser_so_videos_y_3178ba0d" formatted="false">Đăng nhập qua trình duyệt để video bạn xem ở đây hiện trong lịch sử YouTube và xem tiếp được trên điện thoại</string>
     <string name="mt_sign_in_to_youtube_4f5d9749" formatted="false">Đăng nhập YouTube</string>
@@ -917,6 +929,8 @@
     <string name="mt_sign_in_to_chat_ac4493de" formatted="false">Đăng nhập để trò chuyện</string>
     <string name="mt_sign_in_to_see_your_youtube_watch_histor_d67c03d0" formatted="false">Đăng nhập để xem nhật ký xem trên YouTube</string>
     <string name="mt_sign_in_to_unlock_your_personal_feed_sub_34da4e7c" formatted="false">Đăng nhập để mở bảng tin cá nhân, kênh đăng ký, danh sách phát và lịch sử xem</string>
+    <string name="mt_sign_in_to_view_your_youtube_account_wat_1ef0dbdd" formatted="false">Đăng nhập để xem lịch sử xem trên tài khoản YouTube của bạn</string>
+    <string name="mt_sign_in_to_view_your_youtube_subscriptio_ca1c4e97" formatted="false">Đăng nhập để xem các kênh đăng ký YouTube của bạn</string>
     <string name="mt_sign_out_8b4f3c70" formatted="false">Đăng xuất</string>
     <string name="mt_signed_in_as_0_f0a54d3e" formatted="false">Đã đăng nhập dưới tên {0}</string>
     <string name="mt_signed_out_74367a61" formatted="false">Đã đăng xuất</string>
@@ -971,6 +985,7 @@
     <string name="mt_strong_0dad409a" formatted="false">Đậm</string>
     <string name="mt_subscribe_006ab0a3" formatted="false">Đăng ký</string>
     <string name="mt_subscribed_6ef44945" formatted="false">Đã đăng ký</string>
+    <string name="mt_subscribed_channels_46f54c37" formatted="false">Kênh đã đăng ký</string>
     <string name="mt_subscribed_to_0_c4e7e6d0" formatted="false">Đã đăng ký {0}</string>
     <string name="mt_subscriptions_aa1d9745" formatted="false">Kênh đăng ký</string>
     <string name="mt_subscriptions_0_4871f720" formatted="false">Kênh đăng ký ({0})</string>
@@ -988,6 +1003,7 @@
     <string name="mt_switch_account_234242a6" formatted="false">Chuyển tài khoản</string>
     <string name="mt_switches_highlights_progress_and_the_see_055a5482" formatted="false">Công tắc, phần làm nổi bật, tiến trình và thanh tua</string>
     <string name="mt_switzerland_9bcbf122" formatted="false">Thụy Sĩ</string>
+    <string name="mt_sync_from_account_71744c81" formatted="false">Đồng bộ từ tài khoản</string>
     <string name="mt_sync_subscriptions_f26ce450" formatted="false">Đồng bộ kênh đăng ký</string>
     <string name="mt_system_8f3184bc" formatted="false">Hệ thống</string>
     <string name="mt_taiwan_f1623299" formatted="false">Đài Loan</string>
@@ -1071,6 +1087,7 @@
     <string name="mt_up_to_480p_c6e1a687" formatted="false">Tối đa 480p</string>
     <string name="mt_up_to_720p_2ed8ce02" formatted="false">Tối đa 720p</string>
     <string name="mt_update_6e230e94" formatted="false">Cập nhật</string>
+    <string name="mt_update_available_676409df" formatted="false">Có bản cập nhật</string>
     <string name="mt_update_available_0_0ee2ff51" formatted="false">Có bản cập nhật mới: {0}</string>
     <string name="mt_update_failed_0_668bd60f" formatted="false">Cập nhật thất bại: {0}</string>
     <string name="mt_update_file_is_unsigned_or_unreadable_re_7db573fd" formatted="false">Tệp cập nhật chưa được ký hoặc không đọc được — đã từ chối</string>
@@ -1112,6 +1129,7 @@
     <string name="mt_vietnamese_1a8c6dba" formatted="false">Tiếng Việt</string>
     <string name="mt_view_all_4a4ffecb" formatted="false">Xem tất cả</string>
     <string name="mt_view_count_8f5afda7" formatted="false">Số lượt xem</string>
+    <string name="mt_view_details_136a35ae" formatted="false">Xem chi tiết</string>
     <string name="mt_view_full_playlist_529d7261" formatted="false">Xem toàn bộ danh sách phát</string>
     <string name="mt_voice_search_b8f12443" formatted="false">Tìm bằng giọng nói</string>
     <string name="mt_voice_search_is_unavailable_on_this_devi_b9a7852e" formatted="false">Thiết bị này không hỗ trợ tìm kiếm bằng giọng nói</string>
@@ -1133,6 +1151,7 @@
     <string name="mt_watch_now_fcee1800" formatted="false">Xem ngay</string>
     <string name="mt_watched_93db9e49" formatted="false">Đã xem</string>
     <string name="mt_watched_hidden_6a9d7b9b" formatted="false">Đã ẩn video đã xem</string>
+    <string name="mt_watched_videos_0293db3f" formatted="false">Video đã xem</string>
     <string name="mt_when_disabled_neither_local_nor_remote_w_38d055c3" formatted="false">Khi tắt, cả lịch sử cục bộ và lịch sử YouTube đều không được ghi lại</string>
     <string name="mt_which_youtube_app_mytube_presents_itself_c1197495" formatted="false">MyTube sẽ tự nhận là ứng dụng YouTube nào để lấy luồng phát. Hãy thử chế độ khác nếu video không phát được.</string>
     <string name="mt_white_6ceb2d06" formatted="false">Trắng</string>
@@ -1156,6 +1175,7 @@
     <string name="mt_youtube_is_rate_limiting_requests_try_ag_8838b46a" formatted="false">YouTube đang giới hạn số yêu cầu. Hãy thử lại sau một phút.</string>
     <string name="mt_youtube_isn_t_translating_captions_right_2a10cfc3" formatted="false">YouTube hiện không dịch được phụ đề, nên đây là phụ đề gốc</string>
     <string name="mt_youtube_language_102c6048" formatted="false">Ngôn ngữ YouTube</string>
+    <string name="mt_youtube_playlists_6819106d" formatted="false">Danh sách phát YouTube</string>
     <string name="mt_youtube_rejected_the_request_http_0_4a918763" formatted="false">YouTube đã từ chối yêu cầu (HTTP {0}).</string>
     <string name="mt_youtube_requested_verification_again_whe_d25f3280" formatted="false">YouTube lại yêu cầu xác minh khi mở video này bằng tài khoản của bạn.</string>
     <string name="mt_youtube_requested_verification_before_pr_36af8774" formatted="false">YouTube yêu cầu xác minh trước khi cung cấp luồng video.</string>

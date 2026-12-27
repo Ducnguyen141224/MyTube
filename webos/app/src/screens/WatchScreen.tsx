@@ -10,6 +10,7 @@ import type {
   WatchPanel,
 } from '../types';
 import { Focusable } from '../components/Focusable';
+import { ChannelAvatar } from '../components/ChannelAvatar';
 import { StatsOverlay } from '../components/StatsOverlay';
 import { ShakaEngine } from '../player/ShakaEngine';
 import { myTubeClient } from '../luna';
@@ -1048,9 +1049,12 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
                   details?.video.channelId && onOpenChannel(details.video.channelId)
                 }
               >
-                {details?.video.channelAvatar && (
-                  <img src={details.video.channelAvatar} alt="" />
-                )}
+                <ChannelAvatar
+                  src={details?.video.channelAvatar}
+                  name={details?.video.channelName}
+                  id={details?.video.channelId}
+                  size={36}
+                />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {details?.video.channelName || t('Channel')}
                 </span>

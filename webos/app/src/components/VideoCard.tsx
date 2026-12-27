@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import type { VideoItem } from '../types';
 import { Focusable } from './Focusable';
+import { ChannelAvatar } from './ChannelAvatar';
 import { formatTime } from '../lib/seekMath';
 import { thumbnailCache } from '../lib/lru';
 import { t } from '../i18n';
@@ -22,9 +23,11 @@ export const VideoCard: React.FC<VideoCardProps> = React.memo(
     }, [video.id, video.thumbnail]);
 
     const progressPct =
-      video.resumeSec && video.durationSec > 0
-        ? Math.min(100, Math.max(2, (video.resumeSec / video.durationSec) * 100))
-        : 0;
+      typeof video.resumePercent === 'number' && video.resumePercent > 0
+        ? Math.min(100, Math.max(2, video.resumePercent > 1 ? video.resumePercent : video.resumePercent * 100))
+        : video.resumeSec && video.durationSec > 0
+          ? Math.min(100, Math.max(2, (video.resumeSec / video.durationSec) * 100))
+          : 0;
 
     if (variant === 'short') {
       return (
@@ -96,15 +99,13 @@ export const VideoCard: React.FC<VideoCardProps> = React.memo(
           )}
         </div>
         <div className="video-meta-row">
-          {video.channelAvatar && (
-            <img
-              src={video.channelAvatar}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="video-channel-avatar"
-            />
-          )}
+          <ChannelAvatar
+            src={video.channelAvatar}
+            name={video.channelName}
+            id={video.channelId || video.channelName}
+            size={36}
+            className="video-channel-avatar"
+          />
           <div className="video-text">
             <h3 className="video-title">{video.title}</h3>
             <div className="video-sub">

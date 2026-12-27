@@ -61,25 +61,30 @@ fun PlaylistScreen(
     val strings = LocalTvStrings.current
     val scope = rememberCoroutineScope()
     val saved by app.core.db.playlists().isSaved(playlistUrl).collectAsState(initial = false)
+    val avatarTick by app.core.avatarCache.updates.collectAsState()
     var details by remember(playlistUrl) { mutableStateOf<PlaylistDetails?>(null) }
     var continuation by remember(playlistUrl) { mutableStateOf<String?>(null) }
     var loadingMore by remember(playlistUrl) { mutableStateOf(false) }
     var loading by remember(playlistUrl) { mutableStateOf(true) }
     var errorText by remember(playlistUrl) { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(playlistUrl) {
+    fun loadPlaylist() {
         loading = true
         errorText = null
-        try {
-            val res = app.core.innerTube.browsePlaylist(playlistUrl)
-            details = res
-            continuation = res.continuation
-        } catch (e: Exception) {
-            errorText = e.message ?: strings.get("Failed to load playlist")
-        } finally {
-            loading = false
+        scope.launch {
+            try {
+                val res = app.core.innerTube.browsePlaylist(playlistUrl)
+                details = res
+                continuation = res.continuation
+            } catch (e: Exception) {
+                errorText = e.message ?: strings.get("Failed to load playlist")
+            } finally {
+                loading = false
+            }
         }
     }
+
+    LaunchedEffect(playlistUrl) { loadPlaylist() }
 
     // A07: continuation pagination for large playlists
     fun loadMore() {
@@ -179,37 +184,57 @@ fun PlaylistScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(errorText.orEmpty(), color = colors.textPrimary, fontSize = 17.sp)
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = ::loadPlaylist)
+                        .background(colors.chipSelectedBg)
+                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                ) {
+                    Text(tr("Retry"), color = colors.chipSelectedFg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
             d == null || d.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(tr("No videos in this playlist yet"), color = colors.textSecondary, fontSize = 17.sp)
             }
-            else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 276.dp),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                contentPadding = PaddingValues(bottom = 32.dp),
-            ) {
-                itemsIndexed(d.items, key = { i, v -> "${v.id}_$i" }) { _, v ->
-                    TvVideoShelfCard(v.toCardUi(strings), width = 286.dp, onClick = { onPlayVideo(v, d.items) })
+            else -> {
+                LaunchedEffect(d.items) {
+                    if (d.items.isNotEmpty()) {
+                        app.core.avatarCache.prefetch(scope, d.items, maxLookups = 16)
+                    }
                 }
-                if (continuation != null) {
-                    item(span = { GridItemSpan(maxLineSpan) }, key = "playlist_load_more") {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 248.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    contentPadding = PaddingValues(bottom = 32.dp),
+                ) {
+                    itemsIndexed(d.items, key = { i, v -> "${v.id}_$i" }) { _, v ->
+                        val resolved = remember(v.id, v.channelAvatar, avatarTick) {
+                            if (!v.channelAvatar.isNullOrBlank()) v
+                            else v.copy(channelAvatar = app.core.avatarCache.get(v.channelId, v.channelName, v.channelUrl))
+                        }
+                        TvVideoShelfCard(resolved.toCardUi(strings), width = 252.dp, onClick = { onPlayVideo(resolved, d.items) })
+                    }
+                    if (continuation != null) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "playlist_load_more") {
                             Box(
-                                modifier = Modifier
-                                    .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = ::loadMore)
-                                    .background(colors.chipBg)
-                                    .padding(horizontal = 28.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    text = if (loadingMore) tr("Loading…") else tr("Load more"),
-                                    color = colors.textPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = ::loadMore)
+                                        .background(colors.chipBg)
+                                        .padding(horizontal = 28.dp, vertical = 12.dp),
+                                ) {
+                                    Text(
+                                        text = if (loadingMore) tr("Loading…") else tr("Load more"),
+                                        color = colors.textPrimary,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
                     }
@@ -265,7 +290,7 @@ fun LocalPlaylistScreen(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 276.dp),
+                columns = GridCells.Adaptive(minSize = 248.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 contentPadding = PaddingValues(bottom = 32.dp),
@@ -273,7 +298,7 @@ fun LocalPlaylistScreen(
                 itemsIndexed(videos, key = { _, v -> v.id }) { _, v ->
                     TvVideoShelfCard(
                         video = v.toCardUi(strings),
-                        width = 286.dp,
+                        width = 252.dp,
                         onLongClick = {
                             scope.launch { app.core.db.playlists().removeVideo(playlistId, v.id) }
                         },

@@ -2,9 +2,11 @@ package com.mytube.tv.core.innertube
 
 import com.mytube.tv.core.innertube.JsonExt.get
 import com.mytube.tv.core.model.ChannelDetails
+import com.mytube.tv.core.model.ChannelItem
 import com.mytube.tv.core.model.ChannelTab
 import com.mytube.tv.core.model.Chapter
 import com.mytube.tv.core.model.ChatRole
+import com.mytube.tv.core.model.ChipItem
 import com.mytube.tv.core.model.Comment
 import com.mytube.tv.core.model.CommentEdit
 import com.mytube.tv.core.model.CommentPage
@@ -19,11 +21,16 @@ import com.mytube.tv.core.model.LiveChatMessage
 import com.mytube.tv.core.model.LiveChatTokens
 import com.mytube.tv.core.model.PagedResult
 import com.mytube.tv.core.model.PlaylistDetails
+import com.mytube.tv.core.model.PlaylistItem
 import com.mytube.tv.core.model.ResolvedLink
 import com.mytube.tv.core.model.SearchFilters
+import com.mytube.tv.core.model.Shelf
 import com.mytube.tv.core.model.VideoItem
 import com.mytube.tv.core.net.HttpClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -70,6 +77,7 @@ class InnerTube(
     @Volatile var region: String = "US",
 ) {
     val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    @Volatile var avatarCache: ChannelAvatarCache? = null
     private val visitorMutex = Mutex()
     private var cachedVisitor: Pair<String, Long>? = null
 
@@ -144,68 +152,239 @@ class InnerTube(
     ): HomeFeed {
         val profile = if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB
         val token = chipToken ?: continuation
+        // Anonymous multi-shelf continuation: "explore:<offset>"
+        if (token != null && token.startsWith(EXPLORE_CONT_PREFIX)) {
+            val offset = token.removePrefix(EXPLORE_CONT_PREFIX).toIntOrNull()?.coerceAtLeast(0) ?: 0
+            return browseExploreBatch(offset = offset, batchSize = 3, includeShorts = false, auth = auth)
+        }
         // Topic-channel chip routing when anonymous Home falls back to Explore categories.
         if (token != null && token.startsWith("UC") && token.length == 24) {
-            return browseId(token, auth).let { feed ->
-                feed.copy(chips = exploreChips(selectedId = token))
+            val feed = browseId(token, auth).let { raw ->
+                val enriched = if (raw.shelves.isEmpty() && raw.items.isNotEmpty()) {
+                    raw.copy(shelves = listOf(Shelf(exploreLabel(token, language), raw.items)))
+                } else raw
+                enriched.copy(chips = exploreChips(selectedId = token))
             }
+            return avatarCache?.fillFeed(feed, maxLookups = 12) ?: feed
+        }
+        if (chipToken == EXPLORE_ALL_TOKEN) {
+            return browseExplore(auth)
         }
         val r = call("browse", profile, auth) {
             if (token != null) put("continuation", token) else put("browseId", "FEwhat_to_watch")
         }
-        val (_, shelves) = ItemParser.shelves(r)
-        val page = ItemParser.collect(r["contents"] ?: r["onResponseReceivedActions"])
+        val contentRoot = r["contents"] ?: r["onResponseReceivedActions"] ?: r["continuationContents"]
+        val (_, shelves) = ItemParser.shelves(contentRoot ?: r)
+        val page = ItemParser.collect(contentRoot ?: r)
         val chips = ItemParser.chips(r)
         if (token == null && page.items.isEmpty() && shelves.isEmpty()) {
             return browseExplore(auth)
         }
-        return HomeFeed(shelves = shelves, items = page.items, chips = chips, continuation = page.continuation)
+        val feed = HomeFeed(
+            shelves = shelves,
+            items = page.items,
+            chips = chips,
+            continuation = page.continuation,
+        )
+        return avatarCache?.fillFeed(feed, maxLookups = 12) ?: feed
     }
 
     /**
      * YouTube removed `FEexplore` and `FEtrending` in 2025 (now HTTP 400).
-     * Browses the official topic channel IDs (default: Music / Gaming / News / Sports / Live / Learning).
+     * Fetches rich multi-category shelves in parallel from official topic channel IDs
+     * (Music, Gaming, News, Sports, Live + Shorts) with localized Vietnamese/English labels
+     * and `explore:<offset>` continuation chaining for scrolling down.
      */
-    suspend fun browseExplore(auth: InnerTubeAuth? = null, channelId: String = DEFAULT_EXPLORE_CHANNEL_ID): HomeFeed {
-        val primary = browseId(channelId, auth)
-        val chips = exploreChips(selectedId = channelId)
-        return primary.copy(chips = chips)
+    suspend fun browseExplore(auth: InnerTubeAuth? = null, channelId: String? = null): HomeFeed {
+        if (!channelId.isNullOrBlank()) {
+            val single = browseId(channelId, auth).let { raw ->
+                val shelves = if (raw.shelves.isEmpty() && raw.items.isNotEmpty()) {
+                    listOf(Shelf(exploreLabel(channelId, language), raw.items))
+                } else raw.shelves
+                raw.copy(shelves = shelves, chips = exploreChips(selectedId = channelId))
+            }
+            return avatarCache?.fillFeed(single, maxLookups = 12) ?: single
+        }
+        return browseExploreBatch(offset = 0, batchSize = 5, includeShorts = true, auth = auth)
     }
 
-    suspend fun browseMusic(auth: InnerTubeAuth? = null): HomeFeed =
-        browseId(MUSIC_CHANNEL_ID, auth).copy(chips = exploreChips(selectedId = MUSIC_CHANNEL_ID))
-
-    private fun exploreChips(selectedId: String): List<com.mytube.tv.core.model.ChipItem> =
-        EXPLORE_CHANNELS.map { (label, id) ->
-            com.mytube.tv.core.model.ChipItem(label = label, token = id, selected = id == selectedId)
+    private suspend fun browseExploreBatch(
+        offset: Int,
+        batchSize: Int,
+        includeShorts: Boolean,
+        auth: InnerTubeAuth?,
+    ): HomeFeed = coroutineScope {
+        val slice = EXPLORE_CHANNELS.drop(offset).take(batchSize)
+        val chips = exploreChips(selectedId = EXPLORE_ALL_TOKEN)
+        if (slice.isEmpty()) {
+            return@coroutineScope HomeFeed(shelves = emptyList(), items = emptyList(), chips = chips, continuation = null)
         }
+        val shortsJob: kotlinx.coroutines.Deferred<List<VideoItem>>? = if (includeShorts) {
+            async { runCatching { shortsFeed(auth = auth).items.take(12) }.getOrDefault(emptyList()) }
+        } else null
+        val shelfJobs = slice.map { (_, chId) ->
+            async {
+                val label = exploreLabel(chId, language)
+                runCatching { browseId(chId, auth) }.getOrNull()?.let { feed ->
+                    val items = feed.items.ifEmpty { feed.shelves.flatMap { it.items } }.distinctBy { it.key }.take(16)
+                    if (items.isNotEmpty()) Shelf(title = label, items = items) else null
+                }
+            }
+        }
+        val shelves = ArrayList<Shelf>()
+        val loaded = shelfJobs.awaitAll().filterNotNull()
+        loaded.forEachIndexed { idx, shelf ->
+            shelves += shelf
+            if (idx == 0 && shortsJob != null) {
+                val shorts = shortsJob.await()
+                if (shorts.isNotEmpty()) {
+                    shelves += Shelf(title = "Shorts", items = shorts, isShorts = true)
+                }
+            }
+        }
+        if (loaded.isEmpty() && shortsJob != null) {
+            val shorts = shortsJob.await()
+            if (shorts.isNotEmpty()) shelves += Shelf(title = "Shorts", items = shorts, isShorts = true)
+        }
+        val nextOffset = offset + slice.size
+        val nextCont = if (nextOffset < EXPLORE_CHANNELS.size) "$EXPLORE_CONT_PREFIX$nextOffset" else null
+        val flatItems = shelves.flatMap { it.items }.distinctBy { it.key }
+        val result = HomeFeed(shelves = shelves, items = flatItems, chips = chips, continuation = nextCont)
+        avatarCache?.fillFeed(result, maxLookups = 12) ?: result
+    }
+
+    suspend fun browseMusic(auth: InnerTubeAuth? = null): HomeFeed {
+        val feed = browseId(MUSIC_CHANNEL_ID, auth).copy(chips = exploreChips(selectedId = MUSIC_CHANNEL_ID))
+        return avatarCache?.fillFeed(feed, maxLookups = 12) ?: feed
+    }
+
+    private fun exploreChips(selectedId: String): List<ChipItem> {
+        val allLabel = if (language.equals("vi", ignoreCase = true)) "Tất cả" else "All"
+        return buildList {
+            add(ChipItem(label = allLabel, token = EXPLORE_ALL_TOKEN, selected = selectedId == EXPLORE_ALL_TOKEN))
+            for ((_, id) in EXPLORE_CHANNELS) {
+                add(ChipItem(label = exploreLabel(id, language), token = id, selected = id == selectedId))
+            }
+        }
+    }
+
     suspend fun browseSubscriptions(auth: InnerTubeAuth? = null): PagedResult<ContentItem> =
         ItemParser.collect(call("browse", if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB, auth) {
             put("browseId", "FEsubscriptions")
         }["contents"])
 
+    /** Dedicated TV/Web subscriptions video feed with continuation pagination and filled channel avatars. */
+    suspend fun browseSubscriptionsFeed(
+        auth: InnerTubeAuth,
+        continuation: String? = null,
+    ): PagedResult<VideoItem> {
+        val profile = if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB
+        val r = call("browse", profile, auth) {
+            if (!continuation.isNullOrBlank()) put("continuation", continuation) else put("browseId", "FEsubscriptions")
+        }
+        val root = r["contents"] ?: r["onResponseReceivedActions"] ?: r["continuationContents"] ?: r
+        val page = ItemParser.collect(root)
+        val videos = page.items.filterIsInstance<VideoItem>().distinctBy { it.id }
+        val filled = avatarCache?.fillAvatars(videos, maxLookups = 16) ?: videos
+        return PagedResult(filled, page.continuation?.takeIf { it != continuation })
+    }
+
+    /** Signed-in YouTube account playlists (`FEplaylist_aggregation`, falling back to `FElibrary`). */
+    suspend fun browseAccountPlaylists(auth: InnerTubeAuth): List<PlaylistItem> {
+        val profile = if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB
+        val out = LinkedHashMap<String, PlaylistItem>()
+        suspend fun fetchAndParse(browseId: String) {
+            val r = call("browse", profile, auth) { put("browseId", browseId) }
+            for (t in JsonExt.findAll(r, "tileRenderer")) {
+                if (JsonExt.str(t["contentType"]) != "TILE_CONTENT_TYPE_PLAYLIST") continue
+                val id = JsonExt.str(t["contentId"]) ?: continue
+                if (id in out) continue
+                val md = JsonExt.at(t, "/metadata/tileMetadataRenderer")
+                val title = md?.let { JsonExt.optText(it["title"]) }.orEmpty()
+                val parts = JsonExt.findAll(md, "lineItemRenderer")
+                    .mapNotNull { JsonExt.optText(it["text"])?.trim() }
+                    .filter { it.isNotEmpty() && it != "•" }
+                val count = parts.firstNotNullOfOrNull { LocaleParser.parseCount(it) } ?: -1L
+                val thumb = JsonExt.bestThumb(JsonExt.at(t, "/header/tileHeaderRenderer/thumbnail"))
+                out[id] = PlaylistItem(
+                    url = "$ORIGIN/playlist?list=$id",
+                    id = id,
+                    name = AdFilter.oneLine(title),
+                    thumbnail = thumb,
+                    uploader = parts.firstOrNull { LocaleParser.parseCount(it) == null }.orEmpty(),
+                    count = count,
+                    isMix = id.startsWith("RD"),
+                )
+            }
+            for (item in ItemParser.collect(r["contents"] ?: r).items) {
+                if (item is PlaylistItem) out.putIfAbsent(item.id, item)
+            }
+        }
+        runCatching { fetchAndParse("FEplaylist_aggregation") }
+        if (out.isEmpty()) {
+            runCatching { fetchAndParse("FElibrary") }
+        }
+        return out.values.toList()
+    }
+
     suspend fun browseLibrary(auth: InnerTubeAuth? = null): HomeFeed = browseId("FElibrary", auth)
 
-    suspend fun browseHistory(auth: InnerTubeAuth, limit: Int = 200): List<VideoItem> {
+    /** Paginated account watch history (`FEhistory`) preserving resume percentages and filling avatars. */
+    suspend fun browseHistoryPage(
+        auth: InnerTubeAuth,
+        continuation: String? = null,
+        limit: Int = 50,
+    ): PagedResult<VideoItem> {
         val profile = if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB
+        val r = call("browse", profile, auth) {
+            if (!continuation.isNullOrBlank()) put("continuation", continuation) else put("browseId", "FEhistory")
+        }
+        if (continuation == null && profile == ClientProfile.WEB &&
+            JsonExt.bool(JsonExt.at(r, "/responseContext/mainAppWebResponseContext/loggedOut")) == true
+        ) {
+            throw IOException("Session expired. Please sign in again.")
+        }
+        val page = ItemParser.collect(r)
+        val videos = page.items.filterIsInstance<VideoItem>()
+            .filter { it.id.isNotBlank() }
+            .distinctBy { it.id }
+            .take(limit)
+        val filled = avatarCache?.fillAvatars(videos, maxLookups = 16) ?: videos
+        return PagedResult(filled, page.continuation?.takeIf { it != continuation })
+    }
+
+    suspend fun browseHistory(auth: InnerTubeAuth, limit: Int = 200): List<VideoItem> {
         val out = LinkedHashMap<String, VideoItem>()
         var cont: String? = null
-        repeat(6) { idx ->
-            val token = cont
-            val r = call("browse", profile, auth) {
-                if (token != null) put("continuation", token) else put("browseId", "FEhistory")
-            }
-            if (idx == 0 && profile == ClientProfile.WEB &&
-                JsonExt.bool(JsonExt.at(r, "/responseContext/mainAppWebResponseContext/loggedOut")) == true
-            ) {
-                throw IOException("Session expired. Please sign in again.")
-            }
-            val page = ItemParser.collect(r)
-            for (item in page.items) if (item is VideoItem && item.id.isNotBlank()) out.putIfAbsent(item.id, item)
-            cont = page.continuation?.takeIf { it != token }
+        repeat(6) {
+            val remaining = (limit - out.size).coerceAtLeast(1)
+            val page = browseHistoryPage(auth, continuation = cont, limit = remaining)
+            for (v in page.items) out.putIfAbsent(v.id, v)
+            cont = page.continuation?.takeIf { it != cont }
             if (cont == null || out.size >= limit) return out.values.take(limit)
         }
         return out.values.take(limit)
+    }
+
+    /** Lightweight channel avatar fetch used by [ChannelAvatarCache]. */
+    suspend fun channelAvatar(channelId: String): String? {
+        if (!channelId.startsWith("UC")) return null
+        val r = call("browse", ClientProfile.WEB) { put("browseId", channelId) }
+        return JsonExt.smallThumb(JsonExt.at(r, "/metadata/channelMetadataRenderer/avatar"))
+            ?: JsonExt.smallThumb(
+                JsonExt.at(r, "/header/pageHeaderRenderer/content/pageHeaderViewModel/image/decoratedAvatarViewModel/avatar/avatarViewModel/image"),
+            )
+            ?: JsonExt.findAll(r["header"], "avatarViewModel").firstNotNullOfOrNull { JsonExt.smallThumb(it["image"]) }
+    }
+
+    /** Finds a channel by exact display name: `(channelId, avatarUrl)`. */
+    suspend fun channelByName(name: String): Pair<String, String?>? {
+        val want = name.trim().lowercase()
+        if (want.isEmpty()) return null
+        val page = search(name, SearchFilters(type = 2))
+        return page.items.filterIsInstance<ChannelItem>()
+            .firstOrNull { it.name.trim().lowercase() == want }
+            ?.let { it.id to it.avatar }
     }
 
     private suspend fun browseId(id: String, auth: InnerTubeAuth?): HomeFeed {
@@ -752,6 +931,8 @@ class InnerTube(
         const val ORIGIN = "https://www.youtube.com"
         const val MUSIC_CHANNEL_ID = "UC-9-kyTW8ZkZNDHQJ6FgpwQ"
         const val DEFAULT_EXPLORE_CHANNEL_ID = "UCOpNcN46UbXVtpKMrmU4Abg"
+        const val EXPLORE_ALL_TOKEN = "explore:all"
+        const val EXPLORE_CONT_PREFIX = "explore:"
         val EXPLORE_CHANNELS: List<Pair<String, String>> = listOf(
             "Music" to "UC-9-kyTW8ZkZNDHQJ6FgpwQ",
             "Gaming" to "UCOpNcN46UbXVtpKMrmU4Abg",
@@ -761,6 +942,23 @@ class InnerTube(
             "Fashion & Beauty" to "UCrpQ4p1Ql_hG8rKXIKM1MOQ",
             "Learning" to "UCtFRv9O2AHqOZjjynzrv-xg",
         )
+        private val EXPLORE_LABELS_VI: Map<String, String> = mapOf(
+            "UC-9-kyTW8ZkZNDHQJ6FgpwQ" to "Âm nhạc",
+            "UCOpNcN46UbXVtpKMrmU4Abg" to "Trò chơi",
+            "UCYfdidRxbB8Qhf0Nx7ioOYw" to "Tin tức",
+            "UCEgdi0XIXXZ-qJOFPf4JSKw" to "Thể thao",
+            "UC4R8DWoMoI7CAwX8_LjQHig" to "Trực tiếp",
+            "UCrpQ4p1Ql_hG8rKXIKM1MOQ" to "Thời trang & Làm đẹp",
+            "UCtFRv9O2AHqOZjjynzrv-xg" to "Học tập",
+        )
+
+        fun exploreLabel(channelId: String, language: String): String =
+            if (language.equals("vi", ignoreCase = true)) {
+                EXPLORE_LABELS_VI[channelId] ?: EXPLORE_CHANNELS.firstOrNull { it.second == channelId }?.first.orEmpty()
+            } else {
+                EXPLORE_CHANNELS.firstOrNull { it.second == channelId }?.first.orEmpty()
+            }
+
         private const val VISITOR_TTL_MS = 6L * 3_600_000L
 
         fun isVideoId(s: String): Boolean = s.length == 11 && s.all { it.isLetterOrDigit() || it == '-' || it == '_' }

@@ -4,6 +4,7 @@ import type {
   AppSettings,
   RouteEntry,
   ScreenName,
+  UpdateCheckResult,
   VideoItem,
   WatchPanel,
   WatchState,
@@ -16,15 +17,22 @@ import { SearchScreen } from './screens/SearchScreen';
 import { ChannelScreen } from './screens/ChannelScreen';
 import { PlaylistScreen } from './screens/PlaylistScreen';
 import { SubscriptionsScreen } from './screens/SubscriptionsScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { ShortsScreen } from './screens/ShortsScreen';
 import { MusicScreen } from './screens/MusicScreen';
 import { AccountScreen } from './screens/AccountScreen';
 import { LanCastScreen } from './screens/LanCastScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
+import { SettingsScreen, type CategoryTab } from './screens/SettingsScreen';
 import { WatchScreen } from './screens/WatchScreen';
 import { myTubeClient } from './luna';
 import { loadLocalSettings } from './lib/storage';
+import {
+  dismissUpdateVersion,
+  fetchRuntimeAppVersion,
+  getDismissedUpdateVersion,
+  shouldShowUpdateBanner,
+} from './lib/version';
 import { reduceBack } from './lib/backStack';
 import { parseRelaunchParams } from './lib/relaunch';
 import { focusManager, isBackKey, isOkKey, keyToDirection } from './lib/spatialNav';
@@ -38,12 +46,19 @@ declare global {
   }
 }
 
-function parseInitialRoute(): { route: RouteEntry; watch: WatchState | null; expandRail: boolean; openPanel: WatchPanel } {
+function parseInitialRoute(): {
+  route: RouteEntry;
+  watch: WatchState | null;
+  expandRail: boolean;
+  openPanel: WatchPanel;
+  mockUpdate: boolean;
+} {
   const params = new URLSearchParams(window.location.search);
   const screenParam = params.get('screen') as ScreenName | null;
   const watchParam = params.get('watch');
   const panelParam = params.get('panel') as WatchPanel;
   const expandRail = params.get('rail') === '1';
+  const mockUpdate = params.get('mockUpdate') === '1' && params.get('mock') === '1';
 
   const validScreens: ScreenName[] = [
     'home',
@@ -51,6 +66,7 @@ function parseInitialRoute(): { route: RouteEntry; watch: WatchState | null; exp
     'subscriptions',
     'shorts',
     'music',
+    'history',
     'library',
     'channel',
     'playlist',
@@ -70,6 +86,7 @@ function parseInitialRoute(): { route: RouteEntry; watch: WatchState | null; exp
     watch: watchParam ? { videoId: watchParam } : null,
     expandRail,
     openPanel: panelParam || null,
+    mockUpdate,
   };
 }
 
@@ -97,6 +114,26 @@ export const App: React.FC = () => {
   const [statsOpen, setStatsOpen] = useState(false);
   const [screensaverOpen, setScreensaverOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<CategoryTab | undefined>(
+    undefined
+  );
+  const [startupUpdate, setStartupUpdate] = useState<UpdateCheckResult | null>(() =>
+    initial.mockUpdate
+      ? {
+          configured: true,
+          currentVersion: '1.0.1',
+          latestVersion: '1.1.0',
+          hasUpdate: true,
+          changelog: 'Cải thiện giao diện Home nhiều kệ, bổ sung lịch sử xem tài khoản và sửa lỗi avatar.',
+          installMode: 'store_or_devmode',
+          canSelfInstall: false,
+          reason: 'update_available',
+        }
+      : null
+  );
+  const [dismissedUpdateVer, setDismissedUpdateVer] = useState<string>(() =>
+    initial.mockUpdate ? '' : getDismissedUpdateVersion()
+  );
   const [, setLocaleTick] = useState(0);
 
   // Sync theme / accent / language tokens onto <html>
@@ -107,22 +144,35 @@ export const App: React.FC = () => {
     setLocaleTick((n) => n + 1);
   }, [settings.theme, settings.accent, settings.language]);
 
-  // Hydrate settings & auth from Luna service (or mock), plus throttled update check
+  // Hydrate settings & auth from Luna service (or mock), plus throttled startup update check
   useEffect(() => {
-    myTubeClient.loadSettings().then((s) => {
+    let alive = true;
+    myTubeClient.loadSettings().then(async (s) => {
+      if (!alive) return;
       setSettings(s);
       if (s.updateAutoCheck && s.updateRepo.trim()) {
-        myTubeClient
-          .updateCheck({
-            currentVersion: '1.0.0',
+        try {
+          const currentVersion = await fetchRuntimeAppVersion();
+          const res = await myTubeClient.updateCheck({
+            currentVersion,
             repo: s.updateRepo.trim(),
             includePrerelease: s.updateIncludePrerelease,
             force: false,
-          })
-          .catch(() => undefined);
+          });
+          if (alive && res.configured && res.hasUpdate && res.latestVersion) {
+            setStartupUpdate(res);
+          }
+        } catch {
+          // Non-fatal on startup
+        }
       }
     });
-    myTubeClient.authStatus().then((a) => setAccount(a));
+    myTubeClient.authStatus().then((a) => {
+      if (alive) setAccount(a);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Official LG webOS relaunch handler (W03 — handlesRelaunch: true)
@@ -166,6 +216,9 @@ export const App: React.FC = () => {
       setWatchPanel(null);
       setWatchOsdOpen(false);
       setRailExpanded(false);
+      if (next.screen !== 'settings') {
+        setSettingsInitialTab(undefined);
+      }
       if (pushHistory) {
         setHistory((h) => [...h.slice(-12), route]);
       } else {
@@ -179,6 +232,22 @@ export const App: React.FC = () => {
     },
     [route]
   );
+
+  const openUpdateDetails = useCallback(() => {
+    if (startupUpdate?.latestVersion) {
+      dismissUpdateVersion(startupUpdate.latestVersion);
+      setDismissedUpdateVer(startupUpdate.latestVersion);
+    }
+    setSettingsInitialTab('about');
+    navigate({ screen: 'settings' }, true);
+  }, [navigate, startupUpdate?.latestVersion]);
+
+  const dismissUpdateBanner = useCallback(() => {
+    if (startupUpdate?.latestVersion) {
+      dismissUpdateVersion(startupUpdate.latestVersion);
+      setDismissedUpdateVer(startupUpdate.latestVersion);
+    }
+  }, [startupUpdate?.latestVersion]);
 
   const openWatch = useCallback(
     (
@@ -222,6 +291,12 @@ export const App: React.FC = () => {
     },
     [watch, openWatch]
   );
+
+  const showUpdateBanner =
+    !watch &&
+    !exitConfirmOpen &&
+    !screensaverOpen &&
+    shouldShowUpdateBanner(startupUpdate, dismissedUpdateVer);
 
   // Global 5-way D-pad + webOS Back (461) + Magic Remote coexistence
   useEffect(() => {
@@ -381,6 +456,7 @@ export const App: React.FC = () => {
         activeScreen={route.screen}
         account={account}
         incognito={settings.incognito}
+        hasUpdate={Boolean(startupUpdate?.configured && startupUpdate?.hasUpdate)}
         onSelect={(screen) => navigate({ screen }, false)}
         onExpand={() => setRailExpanded(true)}
         onCollapse={() => setRailExpanded(false)}
@@ -400,8 +476,10 @@ export const App: React.FC = () => {
         )}
         {route.screen === 'subscriptions' && (
           <SubscriptionsScreen
+            account={account}
             onOpenWatch={(v, q, i) => openWatch(v, q, i)}
             onOpenChannel={(id) => navigate({ screen: 'channel', id })}
+            onOpenAccount={() => navigate({ screen: 'account' }, true)}
           />
         )}
         {route.screen === 'shorts' && (
@@ -418,8 +496,16 @@ export const App: React.FC = () => {
             onStartScreensaver={() => setScreensaverOpen(true)}
           />
         )}
+        {route.screen === 'history' && (
+          <HistoryScreen
+            account={account}
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+            onOpenAccount={() => navigate({ screen: 'account' }, true)}
+          />
+        )}
         {route.screen === 'library' && (
           <LibraryScreen
+            account={account}
             onOpenWatch={(v, q, i) => openWatch(v, q, i)}
             onOpenPlaylist={(id) => navigate({ screen: 'playlist', id })}
           />
@@ -456,9 +542,43 @@ export const App: React.FC = () => {
           />
         )}
         {route.screen === 'settings' && (
-          <SettingsScreen settings={settings} onUpdate={updateSettings} />
+          <SettingsScreen
+            settings={settings}
+            initialTab={settingsInitialTab}
+            initialUpdateResult={startupUpdate}
+            onUpdate={updateSettings}
+          />
         )}
       </main>
+
+      {/* Startup Update Notification Banner (v1.0.1) */}
+      {showUpdateBanner && startupUpdate?.latestVersion && (
+        <aside className="update-banner" role="status" aria-live="polite">
+          <div className="update-banner-title">
+            <span className="update-banner-dot" aria-hidden="true" />
+            {t('New update available: v{0}', startupUpdate.latestVersion)}
+          </div>
+          {startupUpdate.changelog && (
+            <div className="update-banner-body">{startupUpdate.changelog}</div>
+          )}
+          <div className="update-banner-actions">
+            <Focusable
+              focusId="update:banner:details"
+              className="pill-btn is-primary"
+              onClick={openUpdateDetails}
+            >
+              {t('View details')}
+            </Focusable>
+            <Focusable
+              focusId="update:banner:later"
+              className="pill-btn"
+              onClick={dismissUpdateBanner}
+            >
+              {t('Later')}
+            </Focusable>
+          </div>
+        </aside>
+      )}
 
       {watch && (
         <WatchScreen

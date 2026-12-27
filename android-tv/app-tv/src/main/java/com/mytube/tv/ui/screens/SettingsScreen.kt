@@ -775,7 +775,7 @@ fun SettingsScreen(
                                     TvChoiceRow(
                                         label = tr("Install update"),
                                         subtitle = tr("Android TV will open the system confirmation dialog to install this update"),
-                                        onClick = { app.core.appUpdater.launchInstaller(st.file) },
+                                        onClick = { app.core.appUpdater.launchInstaller(st.file, st.release) },
                                     )
                                 }
                             }

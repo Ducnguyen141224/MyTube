@@ -77,6 +77,7 @@ export interface VideoItem {
   isMembersOnly?: boolean;
   isWatched?: boolean;
   resumeSec?: number;
+  resumePercent?: number;
   badges?: string[];
   deArrowApplied?: boolean;
 }
@@ -361,12 +362,26 @@ export interface AppSettings {
   updateIncludePrerelease: boolean;
 }
 
+export interface AccountHistoryResponse {
+  signedIn: boolean;
+  entries: VideoItem[];
+  continuation?: string;
+}
+
+export interface SubscriptionsResponse {
+  channels: ChannelSummary[];
+  videos: VideoItem[];
+  continuation?: string;
+  source?: 'account' | 'rss' | 'cache' | 'mock';
+}
+
 export type ScreenName =
   | 'home'
   | 'search'
   | 'subscriptions'
   | 'shorts'
   | 'music'
+  | 'history'
   | 'library'
   | 'channel'
   | 'playlist'

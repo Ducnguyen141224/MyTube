@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
@@ -58,6 +59,7 @@ data class RailNavLabels(
     val subscriptions: String,
     val shorts: String,
     val music: String,
+    val history: String,
     val library: String,
     val settings: String,
     val incognito: String,
@@ -65,15 +67,18 @@ data class RailNavLabels(
 )
 
 /**
- * Collapsible YouTube on TV 2025/2026 left navigation rail (A23 optimized):
+ * Collapsible YouTube on TV 2025/2026 left navigation rail:
  * Fixed layout width (`RailExpandedWidth`) with GPU-only `graphicsLayer { scaleX; alpha }`
  * backdrop & label animation — ZERO per-frame layout remeasure/thrashing!
+ * v1.0.1 adds dedicated `Watched videos` (`TvRoute.History`) between Music and Library
+ * plus an update badge dot on Settings when a newer release is available.
  */
 @Composable
 fun TvNavigationRail(
     currentRoute: TvRoute,
     expanded: Boolean,
     incognito: Boolean,
+    hasUpdate: Boolean,
     accountName: String?,
     accountAvatarUrl: String?,
     labels: RailNavLabels,
@@ -181,7 +186,7 @@ fun TvNavigationRail(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
 
             RailAccountItem(
                 expanded = expanded,
@@ -192,7 +197,7 @@ fun TvNavigationRail(
                 onClick = { onNavigate(TvRoute.Account) },
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
             val mainItems = listOf(
                 Triple(TvRoute.Search(), Icons.Filled.Search, labels.search),
@@ -200,10 +205,11 @@ fun TvNavigationRail(
                 Triple(TvRoute.Subscriptions, Icons.Filled.Subscriptions, labels.subscriptions),
                 Triple(TvRoute.Shorts(), Icons.Filled.Whatshot, labels.shorts),
                 Triple(TvRoute.Music, Icons.Filled.MusicNote, labels.music),
+                Triple(TvRoute.History, Icons.Filled.History, labels.history),
                 Triple(TvRoute.Library, Icons.Filled.VideoLibrary, labels.library),
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 mainItems.forEach { (route, icon, label) ->
                     val isSelected = when {
                         route is TvRoute.Home && currentRoute is TvRoute.Home -> true
@@ -211,7 +217,8 @@ fun TvNavigationRail(
                         route is TvRoute.Subscriptions && currentRoute is TvRoute.Subscriptions -> true
                         route is TvRoute.Shorts && currentRoute is TvRoute.Shorts -> true
                         route is TvRoute.Music && currentRoute is TvRoute.Music -> true
-                        route is TvRoute.Library && (currentRoute is TvRoute.Library || currentRoute is TvRoute.History || currentRoute is TvRoute.LocalPlaylist) -> true
+                        route is TvRoute.History && currentRoute is TvRoute.History -> true
+                        route is TvRoute.Library && (currentRoute is TvRoute.Library || currentRoute is TvRoute.LocalPlaylist) -> true
                         else -> false
                     }
                     RailIconItem(
@@ -234,7 +241,8 @@ fun TvNavigationRail(
                 expanded = expanded,
                 labelAlpha = labelAlpha,
                 selected = currentRoute is TvRoute.Settings,
-                onClick = { onNavigate(TvRoute.Settings()) },
+                showBadgeDot = hasUpdate,
+                onClick = { onNavigate(TvRoute.Settings(if (hasUpdate) "updates" else null)) },
             )
         }
     }
@@ -259,12 +267,12 @@ private fun RailAccountItem(
                 onClick = onClick,
             )
             .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
-            .padding(horizontal = if (expanded) 10.dp else 0.dp, vertical = 8.dp),
+            .padding(horizontal = if (expanded) 10.dp else 0.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
     ) {
         if (!avatarUrl.isNullOrBlank()) {
-            TvAvatar(avatarUrl, 32.dp, Modifier.clip(CircleShape))
+            TvAvatar(url = avatarUrl, size = 32.dp, name = label, modifier = Modifier.clip(CircleShape))
         } else {
             Icon(Icons.Filled.AccountCircle, label, Modifier.size(32.dp), tint = colors.textPrimary)
         }
@@ -292,6 +300,7 @@ private fun RailIconItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showBadgeDot: Boolean = false,
 ) {
     val colors = MyTubeTheme.colors
     val bg by animateColorAsState(
@@ -302,7 +311,7 @@ private fun RailIconItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(44.dp)
             .tvFocusablePill(
                 shape = RoundedCornerShape(14.dp),
                 focusedScale = 1.03f,
@@ -313,18 +322,28 @@ private fun RailIconItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.size(24.dp),
-            tint = if (selected) colors.textPrimary else colors.textSecondary,
-        )
+        Box(contentAlignment = Alignment.TopEnd) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(23.dp),
+                tint = if (selected) colors.textPrimary else colors.textSecondary,
+            )
+            if (showBadgeDot) {
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent),
+                )
+            }
+        }
         if (expanded) {
             Spacer(Modifier.width(16.dp))
             Text(
                 text = label,
                 color = if (selected) colors.textPrimary else colors.textSecondary,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

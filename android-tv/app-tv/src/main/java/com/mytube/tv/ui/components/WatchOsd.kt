@@ -356,7 +356,7 @@ fun WatchOsdOverlay(
                                 modifier = Modifier
                                     .tvFocusablePill(shape = CircleShape, onFocused = onInteraction, onClick = onOpenChannel),
                             ) {
-                                TvAvatar(state.channelAvatarUrl, 44.dp)
+                                TvAvatar(url = state.channelAvatarUrl, size = 44.dp, name = state.channelName)
                             }
                             OsdTextPill(
                                 icon = Icons.Filled.Description,

@@ -1,6 +1,12 @@
 package com.mytube.tv.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,23 +27,31 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.mytube.tv.ui.theme.MyTubeTheme
 import com.mytube.tv.ui.theme.TvTokens
 import com.mytube.tv.util.TvFormat
+import kotlin.math.abs
 
 /** Lightweight immutable card model for zero-allocation Compose rendering. */
 @Immutable
@@ -79,25 +93,74 @@ data class TvCardPlaylist(
     val metaText: String,
 )
 
-/** Crisp circular avatar with subtle fallback backing for low-RAM TV rendering. */
+private val AVATAR_PALETTE = listOf(
+    Color(0xFFC62828),
+    Color(0xFFAD1457),
+    Color(0xFF6A1B9A),
+    Color(0xFF283593),
+    Color(0xFF1565C0),
+    Color(0xFF00695C),
+    Color(0xFF2E7D32),
+    Color(0xFFEF6C00),
+    Color(0xFF4E342E),
+    Color(0xFF37474F),
+)
+
+internal fun avatarColorFor(seed: String): Color {
+    if (seed.isBlank()) return Color(0xFF3A3A3A)
+    var h = 0
+    for (ch in seed) h = 31 * h + ch.code
+    return AVATAR_PALETTE[abs(h) % AVATAR_PALETTE.size]
+}
+
+internal fun channelInitials(name: String): String {
+    val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    return when {
+        parts.isEmpty() -> "?"
+        parts.size == 1 -> parts[0].take(2).uppercase()
+        else -> (parts[0].take(1) + parts[1].take(1)).uppercase()
+    }
+}
+
+/**
+ * Crisp circular channel avatar with deterministic colored initials placeholder
+ * so no card, shelf, or channel chip ever renders a dead empty grey circle.
+ */
 @Composable
 fun TvAvatar(
     url: String?,
     size: Dp,
     modifier: Modifier = Modifier,
+    name: String = "",
 ) {
+    var loadFailed by remember(url) { mutableStateOf(false) }
+    val showFallback = url.isNullOrBlank() || loadFailed
+    val bgColor = remember(name) { avatarColorFor(name) }
+    val initials = remember(name) { channelInitials(name) }
+    val fontSize = remember(size) { (size.value * 0.38f).coerceIn(10f, 34f).sp }
+
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MyTubeTheme.colors.surfaceHigher),
+            .background(if (showFallback) bgColor else MyTubeTheme.colors.surfaceHigher),
         contentAlignment = Alignment.Center,
     ) {
-        if (!url.isNullOrBlank()) {
+        if (name.isNotBlank()) {
+            Text(
+                text = initials,
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = fontSize,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+        if (!url.isNullOrBlank() && !loadFailed) {
             AsyncImage(
                 model = url,
-                contentDescription = null,
+                contentDescription = name.ifBlank { null },
                 contentScale = ContentScale.Crop,
+                onError = { loadFailed = true },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -105,37 +168,69 @@ fun TvAvatar(
 }
 
 /**
- * YouTube on TV 2025/2026 horizontal 16:9 card with GPU transform-only focus scale (1.06x)
- * and crisp 2.dp white border.
+ * Authentic YouTube on TV (Cobalt 2025/2026) widescreen 16:9 card:
+ * - Default width `316.dp` (crisp 3 cards across on 960dp TV viewport w/ right peek)
+ * - Smooth `12.dp` rounded thumbnail with crisp `2.5.dp` white focus border on the thumbnail
+ * - Subtle `#1F1F1F` focused card lift + GPU-only `graphicsLayer { scaleX; scaleY = 1.05f }`
+ * - Flush `#FF0033` resume progress bar, bold 2-line title, verified check, clean metadata
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvVideoShelfCard(
     video: TvCardVideo,
-    width: Dp = 296.dp,
+    modifier: Modifier = Modifier,
+    width: Dp = 316.dp,
     onFocused: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MyTubeTheme.colors
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.05f else 1f,
+        animationSpec = tween(durationMillis = 150),
+        label = "ytCardScale",
+    )
+    val thumbShape = RoundedCornerShape(12.dp)
+    val cardShape = RoundedCornerShape(14.dp)
+    val focusedLiftBg = if (colors.isOled) Color(0xFF1A1A1A) else Color(0xFF1F1F1F)
+
     Column(
         modifier = modifier
             .width(width)
-            .tvFocusableCard(
-                shape = RoundedCornerShape(TvTokens.CardCornerRadius),
-                onFocused = onFocused,
-                onLongClick = onLongClick,
+            .zIndex(if (focused) 2f else 0f)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                shadowElevation = if (focused) 16.dp.toPx() else 0f
+                shape = cardShape
+                clip = false
+            }
+            .clip(cardShape)
+            .background(if (focused) focusedLiftBg else Color.Transparent)
+            .onFocusChanged { state ->
+                focused = state.isFocused || state.hasFocus
+                if (state.isFocused) onFocused?.invoke()
+            }
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
                 onClick = onClick,
+                onLongClick = onLongClick,
             )
-            .background(colors.background)
             .padding(bottom = 10.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(TvTokens.CardCornerRadius))
-                .background(colors.skeleton),
+                .clip(thumbShape)
+                .background(colors.skeleton)
+                .border(
+                    width = if (focused) 2.5.dp else 0.dp,
+                    color = if (focused) Color.White else Color.Transparent,
+                    shape = thumbShape,
+                ),
         ) {
             AsyncImage(
                 model = video.thumbnailUrl,
@@ -156,8 +251,8 @@ fun TvVideoShelfCard(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .clip(RoundedCornerShape(5.dp))
+                        .padding(horizontal = 8.dp, vertical = if (video.resumeProgress > 0.01f) 10.dp else 8.dp)
+                        .clip(RoundedCornerShape(4.dp))
                         .background(if (video.isLive) colors.live else colors.badgeBg)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -166,11 +261,11 @@ fun TvVideoShelfCard(
                         Icon(Icons.Filled.Sensors, null, Modifier.size(12.dp), tint = Color.White)
                         Spacer(Modifier.width(4.dp))
                     }
-                    Text(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(badge, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
-            // Smart resume progress bar
+            // Flush YouTube-red resume progress bar on bottom edge
             if (video.resumeProgress > 0.01f) {
                 Box(
                     Modifier
@@ -193,18 +288,18 @@ fun TvVideoShelfCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            TvAvatar(video.channelAvatar, 36.dp)
+            TvAvatar(url = video.channelAvatar, size = 38.dp, name = video.channelName)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = video.title,
-                    color = colors.textPrimary,
+                    color = if (focused) Color.White else colors.textPrimary,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = if (focused) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -212,7 +307,7 @@ fun TvVideoShelfCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = video.channelName,
-                        color = colors.textSecondary,
+                        color = if (focused) Color(0xFFD4D4D4) else colors.textSecondary,
                         fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -226,7 +321,7 @@ fun TvVideoShelfCard(
                 if (video.metaText.isNotBlank()) {
                     Text(
                         text = video.metaText,
-                        color = colors.textSecondary,
+                        color = if (focused) Color(0xFFBDBDBD) else colors.textSecondary,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -237,14 +332,14 @@ fun TvVideoShelfCard(
     }
 }
 
-/** Vertical 9:16 Shorts shelf card. */
+/** Vertical 9:16 Shorts shelf card with crisp white focus frame. */
 @Composable
 fun TvShortCard(
     video: TvCardVideo,
+    modifier: Modifier = Modifier,
     width: Dp = 186.dp,
     onFocused: (() -> Unit)? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MyTubeTheme.colors
     Box(
@@ -252,7 +347,9 @@ fun TvShortCard(
             .width(width)
             .aspectRatio(9f / 16f)
             .tvFocusableCard(
-                shape = RoundedCornerShape(TvTokens.CardCornerRadius),
+                shape = RoundedCornerShape(12.dp),
+                focusedScale = 1.05f,
+                borderWidth = 2.5.dp,
                 onFocused = onFocused,
                 onClick = onClick,
             )
@@ -269,8 +366,8 @@ fun TvShortCard(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.52f to Color.Transparent,
-                        1f to Color.Black.copy(alpha = 0.85f),
+                        0.50f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.86f),
                     ),
                 ),
         )
@@ -292,7 +389,7 @@ fun TvShortCard(
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text = video.metaText,
-                    color = Color.White.copy(alpha = 0.82f),
+                    color = Color.White.copy(alpha = 0.84f),
                     fontSize = 12.sp,
                     maxLines = 1,
                 )
@@ -305,9 +402,9 @@ fun TvShortCard(
 @Composable
 fun TvChannelCard(
     channel: TvCardChannel,
+    modifier: Modifier = Modifier,
     width: Dp = 264.dp,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MyTubeTheme.colors
     Column(
@@ -315,6 +412,8 @@ fun TvChannelCard(
             .width(width)
             .tvFocusableCard(
                 shape = RoundedCornerShape(16.dp),
+                focusedScale = 1.05f,
+                borderWidth = 2.5.dp,
                 onClick = onClick,
             )
             .background(colors.surfaceElevated)
@@ -322,7 +421,7 @@ fun TvChannelCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        TvAvatar(channel.avatarUrl, 76.dp)
+        TvAvatar(url = channel.avatarUrl, size = 76.dp, name = channel.name)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -356,16 +455,18 @@ fun TvChannelCard(
 @Composable
 fun TvPlaylistCard(
     playlist: TvCardPlaylist,
-    width: Dp = 296.dp,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    width: Dp = 304.dp,
+    onClick: () -> Unit,
 ) {
     val colors = MyTubeTheme.colors
     Column(
         modifier = modifier
             .width(width)
             .tvFocusableCard(
-                shape = RoundedCornerShape(TvTokens.CardCornerRadius),
+                shape = RoundedCornerShape(12.dp),
+                focusedScale = 1.05f,
+                borderWidth = 2.5.dp,
                 onClick = onClick,
             )
             .background(colors.background)
@@ -385,7 +486,7 @@ fun TvPlaylistCard(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(TvTokens.CardCornerRadius))
+                .clip(RoundedCornerShape(12.dp))
                 .background(colors.skeleton),
         ) {
             if (!playlist.thumbnailUrl.isNullOrBlank()) {
@@ -400,7 +501,7 @@ fun TvPlaylistCard(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(8.dp)
-                    .clip(RoundedCornerShape(5.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .background(colors.badgeBg)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -418,7 +519,7 @@ fun TvPlaylistCard(
                 text = playlist.title,
                 color = colors.textPrimary,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -438,19 +539,19 @@ fun TvPlaylistCard(
 
 /** Static lightweight skeleton card (avoids endless alpha animations on low-RAM TV boxes). */
 @Composable
-fun TvSkeletonCard(width: Dp = 296.dp) {
+fun TvSkeletonCard(width: Dp = 316.dp) {
     val skeleton = MyTubeTheme.colors.skeleton
     Column(Modifier.width(width)) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(TvTokens.CardCornerRadius))
+                .clip(RoundedCornerShape(12.dp))
                 .background(skeleton),
         )
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.padding(horizontal = 6.dp)) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(skeleton))
+        Row(Modifier.padding(horizontal = 8.dp)) {
+            Box(Modifier.size(38.dp).clip(CircleShape).background(skeleton))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Box(Modifier.fillMaxWidth(0.88f).height(14.dp).clip(RoundedCornerShape(4.dp)).background(skeleton))

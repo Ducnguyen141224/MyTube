@@ -11,14 +11,17 @@ import {
 } from '../types';
 import { Focusable } from '../components/Focusable';
 import { myTubeClient } from '../luna';
+import { getAppVersion } from '../lib/version';
 import { t } from '../i18n';
 
 interface SettingsScreenProps {
   settings: AppSettings;
+  initialTab?: CategoryTab;
+  initialUpdateResult?: UpdateCheckResult | null;
   onUpdate: (patch: Partial<AppSettings>) => void;
 }
 
-type CategoryTab =
+export type CategoryTab =
   | 'appearance'
   | 'playback'
   | 'sponsorblock'
@@ -27,7 +30,6 @@ type CategoryTab =
   | 'backup'
   | 'about';
 
-const APP_VERSION = '1.0.0';
 const ACCENT_IDS: AccentId[] = ['red', 'pink', 'purple', 'blue', 'teal', 'green', 'amber'];
 const SPONSOR_ACTION_CYCLE: SponsorAction[] = ['skip', 'ask', 'mute', 'show', 'ignore'];
 
@@ -45,16 +47,32 @@ const SB_LABEL_KEYS: Record<SponsorCategory, string> = {
   chapter: 'Chapters',
 };
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpdate }) => {
-  const [cat, setCat] = useState<CategoryTab>('appearance');
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  settings,
+  initialTab,
+  initialUpdateResult,
+  onUpdate,
+}) => {
+  const appVersion = getAppVersion();
+  const [cat, setCat] = useState<CategoryTab>(initialTab ?? 'appearance');
   const [toast, setToast] = useState('');
   const [importText, setImportText] = useState('');
   const [importStatus, setImportStatus] = useState('');
   const [updateChecking, setUpdateChecking] = useState(false);
-  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(
+    initialUpdateResult ?? null
+  );
   const [updateError, setUpdateError] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (initialTab) setCat(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (initialUpdateResult) setUpdateResult(initialUpdateResult);
+  }, [initialUpdateResult]);
 
   useEffect(() => {
     return () => {
@@ -96,7 +114,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
       setUpdateError('');
       setUpdateResult({
         configured: false,
-        currentVersion: APP_VERSION,
+        currentVersion: appVersion,
         hasUpdate: false,
         installMode: 'store_or_devmode',
         canSelfInstall: false,
@@ -113,7 +131,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
     setUpdateError('');
     try {
       const res = await myTubeClient.updateCheck({
-        currentVersion: APP_VERSION,
+        currentVersion: appVersion,
         repo,
         includePrerelease: settings.updateIncludePrerelease,
         force,
@@ -378,7 +396,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
               </div>
               <div className="panel-row">
                 <span>{t('Version')}</span>
-                <span>{APP_VERSION} (webOS)</span>
+                <span>{appVersion} (webOS)</span>
               </div>
             </div>
           )}
@@ -474,7 +492,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ settings, onUpda
           {cat === 'about' && (
             <div className="settings-card">
               <div className="panel-row">
-                <span>{t('Current version: {0}', APP_VERSION)}</span>
+                <span>{t('Current version: {0}', appVersion)}</span>
                 <span>LG webOS</span>
               </div>
 

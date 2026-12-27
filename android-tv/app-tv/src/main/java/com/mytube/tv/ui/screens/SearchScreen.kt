@@ -101,6 +101,7 @@ fun SearchScreen(
     val scope = rememberCoroutineScope()
     val settings by app.core.settings.settings.collectAsState()
     val recentSearches by app.core.db.misc().searches().collectAsState(initial = emptyList())
+    val avatarTick by app.core.avatarCache.updates.collectAsState()
 
     var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -208,6 +209,13 @@ fun SearchScreen(
         val fetched = runCatching { app.core.innerTube.searchSuggestions(trimmed) }.getOrDefault(emptyList()).take(8)
         if (suggestTracker.isCurrent(token)) {
             suggestions = fetched
+        }
+    }
+
+    LaunchedEffect(results) {
+        val videos = results.filterIsInstance<VideoItem>()
+        if (videos.isNotEmpty()) {
+            app.core.avatarCache.prefetch(scope, videos, maxLookups = 20)
         }
     }
 
@@ -395,7 +403,11 @@ fun SearchScreen(
                                     is VideoItem -> if (item.isShort) {
                                         TvShortCard(item.toCardUi(strings), width = 180.dp, onClick = { onOpenShort(item, videoList) })
                                     } else {
-                                        TvVideoShelfCard(item.toCardUi(strings), width = 276.dp, onClick = { onPlayVideo(item, videoList) })
+                                        val resolved = remember(item.id, item.channelAvatar, avatarTick) {
+                                            if (!item.channelAvatar.isNullOrBlank()) item
+                                            else item.copy(channelAvatar = app.core.avatarCache.get(item.channelId, item.channelName, item.channelUrl))
+                                        }
+                                        TvVideoShelfCard(resolved.toCardUi(strings), width = 252.dp, onClick = { onPlayVideo(resolved, videoList) })
                                     }
                                     is ChannelItem -> TvChannelCard(item.toCardUi(strings), width = 260.dp, onClick = { onOpenChannel(item.url, item.name) })
                                     is PlaylistItem -> TvPlaylistCard(item.toCardUi(strings), width = 276.dp, onClick = { onOpenPlaylist(item.url, item.name) })

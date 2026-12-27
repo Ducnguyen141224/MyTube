@@ -3,7 +3,8 @@
 Ứng dụng xem YouTube **không quảng cáo** tối ưu cho màn hình lớn (10-foot UI, điều khiển remote/D-pad) trên **Android TV / Google TV** và **LG webOS TV (webOS 22–26 / Chromium 87–132)**, theo phong cách **YouTube on TV (Cobalt 2025/2026)**, siêu mượt, tiết kiệm RAM và bảo vệ màn hình OLED.
 
 - **Giấy phép:** [GPLv3+](LICENSE) (cho phép tích hợp tùy chọn `NewPipeExtractor v0.27.1` làm nguồn dự phòng cuối cùng trên Android TV)
-- **Ngôn ngữ:** Tiếng Việt (100%) & Tiếng Anh (`1.240` khóa song ngữ đồng bộ qua `shared/i18n/`)
+- **Phiên bản:** `1.0.1` (`versionCode = 2` Android TV, `com.mytube.tv` `1.0.1` LG webOS)
+- **Ngôn ngữ:** Tiếng Việt (100%) & Tiếng Anh (`1.260` khóa song ngữ đồng bộ qua `shared/i18n/`)
 
 ---
 
@@ -31,7 +32,7 @@ MyTube/
 │   └── THIRD_PARTY_NOTICES.md  # Ghi công bản quyền MIT / Apache-2.0 / Unlicense / ISC / GPLv3+
 ├── shared/
 │   ├── ejs/                    # Bundle yt-dlp/ejs (yt.solver.{core,lib}.min.js + SHA-256)
-│   ├── i18n/                   # en.json, vi.json (1.240 key) & check-parity.mjs
+│   ├── i18n/                   # en.json, vi.json (1.260 key) & check-parity.mjs
 │   └── fixtures/               # JSON mẫu kiểm thử chéo 2 nền tảng
 ├── android-tv/
 │   ├── core/                   # Pure JVM Kotlin: InnerTube, EJS (quickjs-kt), Proxy, Services

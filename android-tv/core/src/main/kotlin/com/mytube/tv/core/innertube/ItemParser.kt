@@ -37,7 +37,7 @@ internal object ItemParser {
                         "shortsLockupViewModel" -> shortsLockup(c)?.let(out::add)
                         "tileRenderer" -> tile(c)?.let(out::add)
                         "lockupViewModel" -> lockup(c)?.let(out::add)
-                        "channelRenderer", "gridChannelRenderer" -> channelRenderer(c)?.let(out::add)
+                        "channelRenderer", "gridChannelRenderer", "compactChannelRenderer" -> channelRenderer(c)?.let(out::add)
                         "playlistRenderer", "gridPlaylistRenderer", "radioRenderer",
                         "compactPlaylistRenderer", "gridShowRenderer" -> playlistRenderer(c)?.let(out::add)
                         "nextContinuationData" -> JsonExt.str(c["continuation"])?.let { continuation = it }
@@ -72,61 +72,123 @@ internal object ItemParser {
     fun shelves(content: JsonElement?): Pair<VideoItem?, List<Shelf>> {
         var featured: VideoItem? = null
         val out = ArrayList<Shelf>()
-        fun visitContainer(container: JsonElement?) {
-            for (c in JsonExt.arr(container)) {
-                c["channelVideoPlayerRenderer"]?.let { p ->
-                    val id = JsonExt.str(p["videoId"]) ?: return@let
-                    featured = VideoItem(
-                        id = id,
-                        title = AdFilter.oneLine(JsonExt.text(p["title"])),
-                        thumbnail = VideoItem.maxThumbnailFor(id),
-                        viewCount = LocaleParser.parseCount(JsonExt.optText(p["viewCountText"])) ?: -1L,
-                        uploadedText = JsonExt.optText(p["publishedTimeText"]),
-                        uploadedAt = LocaleParser.parseRelativeTimeMs(JsonExt.optText(p["publishedTimeText"])),
+        val visited = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<JsonElement, Boolean>())
+
+        fun addShelf(node: JsonElement, title: String, items: List<ContentItem>, isShorts: Boolean) {
+            if (items.isEmpty() || !visited.add(node)) return
+            out += Shelf(title = AdFilter.oneLine(title), items = items, isShorts = isShorts)
+        }
+
+        fun visitNode(node: JsonElement?) {
+            if (node == null || node !is JsonObject) return
+            node["channelVideoPlayerRenderer"]?.let { p ->
+                val id = JsonExt.str(p["videoId"]) ?: return@let
+                featured = VideoItem(
+                    id = id,
+                    title = AdFilter.oneLine(JsonExt.text(p["title"])),
+                    thumbnail = VideoItem.maxThumbnailFor(id),
+                    viewCount = LocaleParser.parseCount(JsonExt.optText(p["viewCountText"])) ?: -1L,
+                    uploadedText = JsonExt.optText(p["publishedTimeText"]),
+                    uploadedAt = LocaleParser.parseRelativeTimeMs(JsonExt.optText(p["publishedTimeText"])),
+                )
+            }
+            node["shelfRenderer"]?.let { s ->
+                if (!AdFilter.isAd(s)) {
+                    val items = collect(s["content"]).items
+                    addShelf(
+                        node = s,
+                        title = JsonExt.text(s["title"]),
+                        items = items,
+                        isShorts = items.isNotEmpty() && items.all { it is VideoItem && it.isShort },
                     )
                 }
-                c["shelfRenderer"]?.let { s ->
-                    if (!AdFilter.isAd(s)) {
-                        val items = collect(s["content"]).items
-                        if (items.isNotEmpty()) {
-                            out += Shelf(
-                                title = AdFilter.oneLine(JsonExt.text(s["title"])),
-                                items = items,
-                                isShorts = items.all { it is VideoItem && it.isShort },
-                            )
-                        }
-                    }
-                }
-                c["reelShelfRenderer"]?.let { s ->
-                    if (!AdFilter.isAd(s)) {
-                        val items = collect(s["items"]).items.map { if (it is VideoItem) it.copy(isShort = true) else it }
-                        if (items.isNotEmpty()) {
-                            out += Shelf(
-                                title = AdFilter.oneLine(JsonExt.text(s["title"])).ifEmpty { "Shorts" },
-                                items = items,
-                                isShorts = true,
-                            )
-                        }
-                    }
-                }
-                c["richShelfRenderer"]?.let { s ->
-                    if (!AdFilter.isAd(s)) {
-                        val items = collect(s["contents"]).items
-                        if (items.isNotEmpty()) {
-                            val title = AdFilter.oneLine(JsonExt.text(s["title"])).ifEmpty { "Shorts" }
-                            out += Shelf(title = title, items = items, isShorts = items.all { it is VideoItem && it.isShort })
-                        }
-                    }
+            }
+            node["reelShelfRenderer"]?.let { s ->
+                if (!AdFilter.isAd(s)) {
+                    val items = collect(s["items"]).items.map { if (it is VideoItem) it.copy(isShort = true) else it }
+                    addShelf(
+                        node = s,
+                        title = JsonExt.text(s["title"]).ifEmpty { "Shorts" },
+                        items = items,
+                        isShorts = true,
+                    )
                 }
             }
+            node["richShelfRenderer"]?.let { s ->
+                if (!AdFilter.isAd(s)) {
+                    val items = collect(s["contents"]).items
+                    addShelf(
+                        node = s,
+                        title = JsonExt.text(s["title"]).ifEmpty { "Shorts" },
+                        items = items,
+                        isShorts = items.isNotEmpty() && items.all { it is VideoItem && it.isShort },
+                    )
+                }
+            }
+            node["horizontalListRenderer"]?.let { s ->
+                if (!AdFilter.isAd(s)) {
+                    val items = collect(s["items"]).items
+                    addShelf(
+                        node = s,
+                        title = JsonExt.text(s["title"]),
+                        items = items,
+                        isShorts = items.isNotEmpty() && items.all { it is VideoItem && it.isShort },
+                    )
+                }
+            }
+            node["gridRenderer"]?.let { s ->
+                if (!AdFilter.isAd(s)) {
+                    val items = collect(s["items"]).items
+                    val title = JsonExt.optText(JsonExt.at(s, "/header/gridHeaderRenderer/title"))
+                        ?: JsonExt.text(s["title"])
+                    addShelf(
+                        node = s,
+                        title = title,
+                        items = items,
+                        isShorts = items.isNotEmpty() && items.all { it is VideoItem && it.isShort },
+                    )
+                }
+            }
+        }
+
+        fun visitContainer(container: JsonElement?) {
+            for (c in JsonExt.arr(container)) visitNode(c)
+        }
+
+        // TVHTML5_V7 FEwhat_to_watch places shelfRenderer/horizontalListRenderer/gridRenderer directly inside sectionListRenderer.contents.
+        for (sectionList in JsonExt.findAll(content, "sectionListRenderer")) {
+            visitContainer(sectionList["contents"])
         }
         for (section in JsonExt.findAll(content, "itemSectionRenderer")) {
             visitContainer(section["contents"])
         }
         for (rich in JsonExt.findAll(content, "richSectionRenderer")) {
-            visitContainer(rich["content"]?.let { JsonArray(listOf(it)) })
+            visitNode(rich["content"])
         }
         return featured to out
+    }
+
+    internal fun extractResumePercent(node: JsonElement): Float {
+        val raw = JsonExt.double(JsonExt.find(node, "thumbnailOverlayResumePlaybackRenderer")["percentDurationWatched"])
+            ?: JsonExt.double(JsonExt.find(node, "thumbnailOverlayResumePlaybackViewModel")["percentDurationWatched"])
+            ?: JsonExt.double(JsonExt.find(node, "thumbnailOverlayProgressBarViewModel")["startPercent"])
+            ?: return 0f
+        return (raw.toFloat() / 100f).coerceIn(0f, 1f)
+    }
+
+    private fun extractInlineAvatar(node: JsonElement): String? {
+        return JsonExt.smallThumb(JsonExt.at(node, "/channelThumbnailSupportedRenderers/channelThumbnailWithLinkRenderer/thumbnail"))
+            ?: JsonExt.smallThumb(node["channelThumbnail"])
+            ?: JsonExt.smallThumb(JsonExt.at(node, "/header/tileHeaderRenderer/channelThumbnail"))
+            ?: JsonExt.smallThumb(JsonExt.at(node, "/metadata/tileMetadataRenderer/avatar"))
+            ?: JsonExt.smallThumb(JsonExt.at(node, "/metadata/lockupMetadataViewModel/image/decoratedAvatarViewModel/avatar/avatarViewModel/image"))
+            ?: JsonExt.smallThumb(JsonExt.at(node, "/metadata/lockupMetadataViewModel/image/avatarStackViewModel/avatars/0/avatarViewModel/image"))
+            ?: JsonExt.findAll(node, "avatarStackViewModel")
+                .firstNotNullOfOrNull { JsonExt.smallThumb(JsonExt.at(it, "/avatars/0/avatarViewModel/image")) }
+            ?: JsonExt.findAll(node, "decoratedAvatarViewModel")
+                .firstNotNullOfOrNull { JsonExt.smallThumb(JsonExt.at(it, "/avatar/avatarViewModel/image")) }
+            ?: JsonExt.findAll(node, "avatarViewModel")
+                .firstNotNullOfOrNull { JsonExt.smallThumb(it["image"]) }
     }
 
     fun continuationToken(c: JsonElement?): String? =
@@ -154,14 +216,14 @@ internal object ItemParser {
         if (live) duration = null
         val published = JsonExt.optText(r["publishedTimeText"])
         val views = JsonExt.optText(r["shortViewCountText"]) ?: JsonExt.optText(r["viewCountText"])
-        val avatar = JsonExt.at(r, "/channelThumbnailSupportedRenderers/channelThumbnailWithLinkRenderer/thumbnail") ?: r["channelThumbnail"]
+        val avatar = extractInlineAvatar(r)
         return VideoItem(
             id = id,
             title = AdFilter.oneLine(title),
             channelName = AdFilter.oneLine(JsonExt.text(owner)),
             channelId = channelId,
             channelUrl = channelId?.let(::channelUrl) ?: canonicalChannel.orEmpty(),
-            channelAvatar = JsonExt.smallThumb(avatar),
+            channelAvatar = avatar,
             thumbnail = JsonExt.bestThumb(r["thumbnail"]) ?: VideoItem.thumbnailFor(id),
             durationSec = LocaleParser.parseDuration(duration) ?: 0L,
             viewCount = LocaleParser.parseCount(views) ?: -1L,
@@ -172,6 +234,7 @@ internal object ItemParser {
             isUpcoming = r["upcomingEventData"] != null,
             isShort = JsonExt.at(r, "/navigationEndpoint/reelWatchEndpoint") != null,
             verified = badgesText.contains("VERIFIED"),
+            resumePercent = extractResumePercent(r),
         )
     }
 
@@ -242,6 +305,7 @@ internal object ItemParser {
             channelName = AdFilter.oneLine(channel),
             channelId = channelId,
             channelUrl = channelId?.let(::channelUrl).orEmpty(),
+            channelAvatar = extractInlineAvatar(t),
             thumbnail = JsonExt.bestThumb(images) ?: VideoItem.thumbnailFor(id),
             durationSec = LocaleParser.parseDuration(badge) ?: 0L,
             viewCount = LocaleParser.parseCount(views) ?: -1L,
@@ -249,6 +313,7 @@ internal object ItemParser {
             uploadedText = published,
             uploadedAt = LocaleParser.parseRelativeTimeMs(published),
             isLive = live,
+            resumePercent = extractResumePercent(t),
         )
     }
 
@@ -289,6 +354,9 @@ internal object ItemParser {
         }
         if (channelName == null) channelName = others.firstOrNull()
         val avatar = JsonExt.smallThumb(JsonExt.at(meta, "/image/decoratedAvatarViewModel/avatar/avatarViewModel/image"))
+            ?: JsonExt.smallThumb(JsonExt.at(meta, "/image/avatarStackViewModel/avatars/0/avatarViewModel/image"))
+            ?: JsonExt.findAll(meta["image"], "avatarStackViewModel")
+                .firstNotNullOfOrNull { JsonExt.smallThumb(JsonExt.at(it, "/avatars/0/avatarViewModel/image")) }
             ?: JsonExt.findAll(meta["image"], "avatarViewModel").firstNotNullOfOrNull { JsonExt.smallThumb(it["image"]) }
 
         return when (type) {
@@ -313,6 +381,7 @@ internal object ItemParser {
                     isLive = live,
                     isUpcoming = badges.any { it.equals("upcoming", true) },
                     isShort = type == "LOCKUP_CONTENT_TYPE_SHORT",
+                    resumePercent = extractResumePercent(l),
                 )
             }
             "LOCKUP_CONTENT_TYPE_PLAYLIST", "LOCKUP_CONTENT_TYPE_PODCAST", "LOCKUP_CONTENT_TYPE_ALBUM",

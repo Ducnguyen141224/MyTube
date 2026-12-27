@@ -21,6 +21,7 @@ import com.mytube.tv.core.feed.FeedRepository
 import com.mytube.tv.core.feed.FeedStore
 import com.mytube.tv.core.feed.PersonalFeed
 import com.mytube.tv.core.feed.PersonalFeedSource
+import com.mytube.tv.core.innertube.ChannelAvatarCache
 import com.mytube.tv.core.innertube.InnerTube
 import com.mytube.tv.core.innertube.NewPipeFallbackExtractor
 import com.mytube.tv.core.innertube.StreamResolver
@@ -58,7 +59,7 @@ import java.io.File
  */
 class CoreContainer(
     context: Context,
-    appVersionName: String = "1.0.0",
+    appVersionName: String = "1.0.1",
     applicationId: String = context.packageName,
     isDebug: Boolean = false,
 ) : Closeable {
@@ -76,6 +77,11 @@ class CoreContainer(
         region = settings.current.region,
     )
 
+    val avatarCache: ChannelAvatarCache = ChannelAvatarCache(
+        lookupById = { id -> innerTube.channelAvatar(id) },
+        lookupByName = { name -> innerTube.channelByName(name) },
+    ).also { innerTube.avatarCache = it }
+
     val secureStore: KeystoreSecureStore = KeystoreSecureStore(appContext)
     val account: AccountRepository = AccountRepository(
         store = secureStore,
@@ -89,7 +95,7 @@ class CoreContainer(
                 OAuthCredentials()
             }
         },
-    )
+    ).also { it.avatarCache = avatarCache }
 
     val ejsSolver: EjsSolver = EjsSolver(
         http = http,
@@ -174,6 +180,32 @@ class CoreContainer(
                 }
                 return count
             }
+
+            override suspend fun importFeedVideos(videos: List<VideoItem>): Int {
+                val now = System.currentTimeMillis()
+                val feedVideos = videos.mapIndexedNotNull { idx, v ->
+                    val chUrl = v.channelUrl.ifBlank {
+                        v.channelId?.takeIf { it.startsWith("UC") }?.let { "https://www.youtube.com/channel/$it" }.orEmpty()
+                    }
+                    if (chUrl.isBlank()) return@mapIndexedNotNull null
+                    FeedVideo(
+                        videoId = v.id,
+                        channelUrl = chUrl,
+                        channelName = v.channelName,
+                        title = v.title,
+                        thumbnail = v.thumbnail,
+                        durationSec = v.durationSec,
+                        viewCount = v.viewCount,
+                        uploadedAt = v.uploadedAt ?: (now - idx * 1000L),
+                        isShort = v.isShort,
+                    )
+                }
+                if (feedVideos.isNotEmpty()) {
+                    db.feed().upsert(feedVideos)
+                }
+                avatarCache.seedVideos(videos)
+                return feedVideos.size
+            }
         },
     )
 
@@ -246,6 +278,14 @@ class CoreContainer(
     )
 
     init {
+        scope.launch {
+            runCatching {
+                val subs = db.subscriptions().list().map {
+                    ChannelItem(it.channelUrl, it.channelId, it.name, it.avatar)
+                }
+                avatarCache.seed(subs)
+            }
+        }
         scope.launch {
             settings.settings.collect { s ->
                 http.updateConfig(
@@ -325,6 +365,10 @@ class CoreContainer(
             ),
         )
     }
+
+    /** Fills missing channel avatars using the bounded LRU [avatarCache]. */
+    suspend fun fillAvatars(videos: List<VideoItem>): List<VideoItem> =
+        avatarCache.fillAvatars(videos)
 
     /** Unified A25 privacy gate: false when Incognito is on OR `saveWatchHistory` is disabled. */
     val canSaveWatchHistory: Boolean

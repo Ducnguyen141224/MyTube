@@ -26,6 +26,7 @@ data class VideoItem(
     val channelId: String? = null,
     val deArrowTitle: String? = null,
     val deArrowThumbnail: String? = null,
+    val resumePercent: Float = 0f,
 ) : ContentItem {
     override val key: String get() = "v:$id"
     val url: String get() = "https://www.youtube.com/watch?v=$id"

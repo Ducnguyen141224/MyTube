@@ -41,6 +41,7 @@ import {
   PlaylistItem,
   PlaylistPage,
   SearchFilter,
+  ShelfItem,
   SortChip,
   VideoItem,
   WatchInfo,
@@ -49,15 +50,20 @@ import {
 const BASE = 'https://www.youtube.com/youtubei/v1';
 export const WEB_VERSION = '2.20251120.01.00';
 
-export const EXPLORE_CHANNELS: ReadonlyArray<{ id: string; title: string }> = [
-  { title: 'Music', id: 'UC-9-kyTW8ZkZNDHQJ6FgpwQ' },
-  { title: 'Gaming', id: 'UCOpNcN46UbXVtpKMrmU4Abg' },
-  { title: 'News', id: 'UCYfdidRxbB8Qhf0Nx7ioOYw' },
-  { title: 'Sports', id: 'UCEgdi0XIXXZ-qJOFPf4JSKw' },
-  { title: 'Live', id: 'UC4R8DWoMoI7CAwX8_LjQHig' },
-  { title: 'Fashion & Beauty', id: 'UCrpQ4p1Ql_hG8rKXIKM1MOQ' },
-  { title: 'Learning', id: 'UCtFRv9O2AHqOZjjynzrv-xg' },
+export const EXPLORE_CHANNELS: ReadonlyArray<{ id: string; title: string; titleVi: string }> = [
+  { title: 'Music', titleVi: 'Âm nhạc', id: 'UC-9-kyTW8ZkZNDHQJ6FgpwQ' },
+  { title: 'Gaming', titleVi: 'Trò chơi', id: 'UCOpNcN46UbXVtpKMrmU4Abg' },
+  { title: 'News', titleVi: 'Tin tức', id: 'UCYfdidRxbB8Qhf0Nx7ioOYw' },
+  { title: 'Sports', titleVi: 'Thể thao', id: 'UCEgdi0XIXXZ-qJOFPf4JSKw' },
+  { title: 'Live', titleVi: 'Trực tiếp', id: 'UC4R8DWoMoI7CAwX8_LjQHig' },
+  { title: 'Fashion & Beauty', titleVi: 'Thời trang & Làm đẹp', id: 'UCrpQ4p1Ql_hG8rKXIKM1MOQ' },
+  { title: 'Learning', titleVi: 'Học tập', id: 'UCtFRv9O2AHqOZjjynzrv-xg' },
 ];
+
+export function exploreLabel(cat: { title: string; titleVi: string }, lang?: string): string {
+  const l = (lang || store.getSettings().language || 'vi').toLowerCase();
+  return l.startsWith('vi') ? cat.titleVi : cat.title;
+}
 
 export const VIDEOS_TAB = 'EgZ2aWRlb3PyBgQKAjoA';
 export const SHORTS_TAB = 'EgZzaG9ydHPyBgUKA5oBAA==';
@@ -127,9 +133,11 @@ function parseVideoRenderer(r: unknown): VideoItem | null {
   const id = typeof obj.videoId === 'string' ? obj.videoId : '';
   if (!id) return null;
   const title = optText(obj.title) || optText(obj.headline) || '';
-  const owner = obj.ownerText || obj.longBylineText || obj.shortBylineText;
+  const owner = obj.ownerText || obj.longBylineText || obj.shortBylineText || obj.byline;
   const channelName = text(owner);
-  const channelId = strAt(owner, '/runs/0/navigationEndpoint/browseEndpoint/browseId');
+  const channelId =
+    strAt(owner, '/runs/0/navigationEndpoint/browseEndpoint/browseId') ||
+    (find(owner, 'browseEndpoint') as Record<string, unknown> | undefined)?.browseId as string | undefined;
   let durationText = optText(obj.lengthText);
   if (!durationText) {
     const ov = findAll(r, 'thumbnailOverlayTimeStatusRenderer');
@@ -147,8 +155,11 @@ function parseVideoRenderer(r: unknown): VideoItem | null {
   const snippet = optText(getPath(r, '/detailedMetadataSnippets/0/snippetText')) || optText(obj.descriptionSnippet);
   const avatarNode =
     getPath(r, '/channelThumbnailSupportedRenderers/channelThumbnailWithLinkRenderer/thumbnail') ||
-    obj.channelThumbnail;
+    obj.channelThumbnail ||
+    getPath(r, '/channelAvatar/thumbnail') ||
+    getPath(find(r, 'decoratedAvatarViewModel'), '/avatar/avatarViewModel/image');
   const isShort = getPath(r, '/navigationEndpoint/reelWatchEndpoint') !== undefined;
+  const resumePct = extractResumePercent(r);
 
   return {
     id,
@@ -164,6 +175,7 @@ function parseVideoRenderer(r: unknown): VideoItem | null {
     publishedText,
     publishedTs: publishedText ? parseRelativeTime(publishedText) : undefined,
     descriptionSnippet: snippet,
+    ...(resumePct !== undefined ? { resumePercent: resumePct } : {}),
     isLive,
     isShort,
     isUpcoming,
@@ -246,11 +258,18 @@ function parseTile(t: unknown): VideoItem | null {
     finalViews = note || undefined;
   }
 
+  const resumePct = extractResumePercent(t);
+  const tileAvatar =
+    bestThumb(getPath(t, '/header/tileHeaderRenderer/channelThumbnail')) ||
+    smallThumb(getPath(meta, '/channelThumbnail')) ||
+    smallThumb(getPath(find(t, 'decoratedAvatarViewModel'), '/avatar/avatarViewModel/image'));
+
   return {
     id,
     title: oneLine(finalTitle),
     channelName: oneLine(finalChannel),
     channelId,
+    ...(tileAvatar ? { channelAvatar: tileAvatar } : {}),
     thumbnail,
     compactThumbnail: compactThumb(images),
     durationText: durationSecs !== undefined ? badge : undefined,
@@ -258,6 +277,7 @@ function parseTile(t: unknown): VideoItem | null {
     viewsText: finalViews,
     publishedText: published,
     publishedTs: published ? parseRelativeTime(published) : undefined,
+    ...(resumePct !== undefined ? { resumePercent: resumePct } : {}),
     isLive,
     isShort: false,
     isUpcoming: false,
@@ -417,6 +437,7 @@ function parseLockup(l: unknown): FeedItem | null {
     if (viewsFinal && /^[\d.,KMB]+$/.test(viewsFinal)) {
       viewsFinal = `${viewsFinal} views`;
     }
+    const resumePct = extractResumePercent(l);
     return {
       kind: 'video',
       id,
@@ -431,6 +452,7 @@ function parseLockup(l: unknown): FeedItem | null {
       viewsText: viewsFinal,
       publishedText: pubFinal,
       publishedTs: pubFinal ? parseRelativeTime(pubFinal) : undefined,
+      ...(resumePct !== undefined ? { resumePercent: resumePct } : {}),
       isLive,
       isShort,
       isUpcoming,
@@ -588,10 +610,129 @@ function walkItems(v: unknown, page: Page): void {
   }
 }
 
+export function extractResumePercent(node: unknown): number | undefined {
+  const resumeObj = find(node, 'thumbnailOverlayResumePlaybackRenderer') as Record<string, unknown> | undefined;
+  if (resumeObj && resumeObj.percentDurationWatched !== undefined) {
+    const n = Number(resumeObj.percentDurationWatched);
+    if (Number.isFinite(n) && n >= 0 && n <= 100) return n;
+  }
+  const pbVm = find(node, 'thumbnailOverlayProgressBarViewModel') as Record<string, unknown> | undefined;
+  if (pbVm && pbVm.startPercent !== undefined) {
+    const n = Number(pbVm.startPercent);
+    if (Number.isFinite(n) && n >= 0 && n <= 100) return n;
+  }
+  return undefined;
+}
+
 export function collectItems(v: unknown): Page {
   const page: Page = { items: [] };
   walkItems(v, page);
   return page;
+}
+
+function classifyShelfKind(title: string, items: FeedItem[]): ShelfItem['kind'] {
+  const low = title.toLowerCase();
+  if (low.indexOf('short') >= 0) return 'shorts';
+  if (items.length > 0 && items.every((i) => i.kind === 'video' && i.isShort)) return 'shorts';
+  if (items.length > 0 && items.every((i) => i.kind === 'channel')) return 'channels';
+  if (items.length > 0 && items.every((i) => i.kind === 'playlist')) return 'playlists';
+  if (items.length > 0 && items.every((i) => i.kind === 'video' && i.isLive)) return 'live';
+  return 'videos';
+}
+
+function extractShelfFromNode(node: unknown, idx: number, out: ShelfItem[], seenShelves: Set<string>): void {
+  if (!node || typeof node !== 'object') return;
+  const obj = node as Record<string, unknown>;
+  const shelf =
+    (obj.shelfRenderer as Record<string, unknown> | undefined) ||
+    (obj.reelShelfRenderer as Record<string, unknown> | undefined) ||
+    (obj.horizontalListRenderer as Record<string, unknown> | undefined) ||
+    (obj.richShelfRenderer as Record<string, unknown> | undefined) ||
+    (obj.gridRenderer as Record<string, unknown> | undefined);
+
+  if (shelf) {
+    const title =
+      oneLine(
+        optText(shelf.title) ||
+          optText(getPath(shelf, '/headerRenderer/shelfHeaderRenderer/title')) ||
+          optText(getPath(shelf, '/headerRenderer/shelfHeaderRenderer/avatarLockup/avatarLockupRenderer/title')) ||
+          optText(getPath(shelf, '/header/richShelfHeaderRenderer/title')) ||
+          '',
+      );
+    const page = collectItems(shelf.content || shelf.items || shelf.contents || shelf);
+    if (page.items.length > 0) {
+      const firstId = page.items[0].id || String(idx);
+      const dedupKey = `${title}|${firstId}|${page.items.length}`;
+      if (!seenShelves.has(dedupKey)) {
+        seenShelves.add(dedupKey);
+        const shelfTitle = title || (page.items.every((x) => x.kind === 'video' && x.isShort) ? 'Shorts' : '');
+        out.push({
+          id: `shelf_${idx}_${firstId}`,
+          title: shelfTitle,
+          kind: classifyShelfKind(shelfTitle, page.items),
+          items: page.items,
+        });
+      }
+    }
+    return;
+  }
+
+  // itemSectionRenderer / richSectionRenderer wrapping shelfRenderer or horizontal lists
+  const wrapped =
+    (obj.itemSectionRenderer as Record<string, unknown> | undefined) ||
+    (obj.richSectionRenderer as Record<string, unknown> | undefined);
+  if (wrapped) {
+    if (wrapped.content && typeof wrapped.content === 'object') {
+      extractShelfFromNode(wrapped.content, idx, out, seenShelves);
+      return;
+    }
+    if (Array.isArray(wrapped.contents)) {
+      const nestedBefore = out.length;
+      for (let i = 0; i < wrapped.contents.length; i++) {
+        extractShelfFromNode(wrapped.contents[i], idx * 100 + i, out, seenShelves);
+      }
+      if (out.length === nestedBefore) {
+        const headerTitle = oneLine(optText(getPath(wrapped, '/header/itemSectionHeaderRenderer/title')) || '');
+        const page = collectItems(wrapped.contents);
+        if (page.items.length > 0) {
+          out.push({
+            id: `section_${idx}_${page.items[0].id}`,
+            title: headerTitle,
+            kind: classifyShelfKind(headerTitle, page.items),
+            items: page.items,
+          });
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Extracts structured horizontal TV shelves from BOTH TVHTML5_V7
+ * (`sectionListRenderer.contents[].shelfRenderer` / `horizontalListRenderer` / `gridRenderer`)
+ * and Web (`itemSectionRenderer` / `richSectionRenderer` / `reelShelfRenderer`).
+ */
+export function parseShelves(v: unknown): ShelfItem[] {
+  const out: ShelfItem[] = [];
+  const seen = new Set<string>();
+  const sectionLists = findAll(v, 'sectionListRenderer') as Array<Record<string, unknown>>;
+  for (let s = 0; s < sectionLists.length; s++) {
+    const contents = Array.isArray(sectionLists[s].contents) ? (sectionLists[s].contents as unknown[]) : [];
+    for (let i = 0; i < contents.length; i++) {
+      extractShelfFromNode(contents[i], s * 1000 + i, out, seen);
+    }
+  }
+  if (out.length === 0) {
+    const richSections = findAll(v, 'richSectionRenderer');
+    for (let i = 0; i < richSections.length; i++) {
+      extractShelfFromNode({ richSectionRenderer: richSections[i] }, i, out, seen);
+    }
+    const directShelves = findAll(v, 'shelfRenderer');
+    for (let i = 0; i < directShelves.length; i++) {
+      extractShelfFromNode({ shelfRenderer: directShelves[i] }, 5000 + i, out, seen);
+    }
+  }
+  return out;
 }
 
 function parseChips(v: unknown): ChipItem[] {
@@ -748,12 +889,166 @@ export async function explore(channelId: string): Promise<Page> {
   return collectItems(r);
 }
 
-export async function accountHome(continuation?: string): Promise<{ items: FeedItem[]; continuation?: string; chips: ChipItem[] }> {
+export async function accountHome(continuation?: string): Promise<{
+  items: FeedItem[];
+  shelves: ShelfItem[];
+  continuation?: string;
+  chips: ChipItem[];
+}> {
   const r = continuation
     ? await auth.tvCall('browse', { continuation })
     : await auth.tvCall('browse', { browseId: 'FEwhat_to_watch' });
   const page = collectItems(r);
-  return { ...page, chips: parseChips(r) };
+  const shelves = parseShelves(r);
+  return { ...page, shelves, chips: parseChips(r) };
+}
+
+export async function accountSubscriptionsFeed(continuation?: string): Promise<{
+  items: FeedItem[];
+  videos: VideoItem[];
+  continuation?: string;
+}> {
+  const r = continuation
+    ? await auth.tvCall('browse', { continuation })
+    : await auth.tvCall('browse', { browseId: 'FEsubscriptions' });
+  const page = collectItems(r);
+  const seen = new Set<string>();
+  const videos: VideoItem[] = [];
+  for (let i = 0; i < page.items.length; i++) {
+    const it = page.items[i];
+    if (it.kind === 'video' && !seen.has(it.id)) {
+      seen.add(it.id);
+      videos.push(it);
+    }
+  }
+  return { items: page.items, videos, continuation: page.continuation };
+}
+
+export async function accountSubscribedChannels(): Promise<ChannelItem[]> {
+  const channels: ChannelItem[] = [];
+  const seen = new Set<string>();
+  const push = (ch: ChannelItem) => {
+    if (!ch.id || seen.has(ch.id)) return;
+    seen.add(ch.id);
+    channels.push(ch);
+  };
+
+  for (const browseId of ['FEsubscriptions', 'FEchannels']) {
+    try {
+      const r = await auth.tvCall('browse', { browseId });
+      // Scan tabRenderer / pivotTabRenderer / channelRenderer / gridChannelRenderer / compactChannelRenderer
+      const nodeKeys = ['channelRenderer', 'gridChannelRenderer', 'compactChannelRenderer'];
+      for (let k = 0; k < nodeKeys.length; k++) {
+        const list = findAll(r, nodeKeys[k]) as Array<Record<string, unknown>>;
+        for (let i = 0; i < list.length; i++) {
+          const parsed = parseChannelRenderer(list[i]);
+          if (parsed) push(parsed);
+        }
+      }
+      // TV pivot/tab entries referencing UC... channels
+      const tabKeys = ['tabRenderer', 'pivotTabRenderer'];
+      for (let k = 0; k < tabKeys.length; k++) {
+        const tabs = findAll(r, tabKeys[k]) as Array<Record<string, unknown>>;
+        for (let i = 0; i < tabs.length; i++) {
+          const t = tabs[i];
+          const bid = strAt(t, '/endpoint/browseEndpoint/browseId');
+          const name = oneLine(optText(t.title) || '');
+          if (bid && bid.startsWith('UC') && name) {
+            push({ id: bid, name, avatar: bestThumb(t.thumbnail) });
+          }
+        }
+      }
+      // Fallback: extract distinct channels seen inside video/tile items
+      const page = collectItems(r);
+      for (let i = 0; i < page.items.length; i++) {
+        const it = page.items[i];
+        if (it.kind === 'channel') push(it);
+        else if (it.kind === 'video' && it.channelId && it.channelName) {
+          push({ id: it.channelId, name: it.channelName, avatar: it.channelAvatar });
+        }
+      }
+    } catch {
+      // continue to fallback browseId
+    }
+  }
+  return channels;
+}
+
+export async function accountHistoryPage(continuation?: string, limit = 50): Promise<{
+  entries: Array<{ video: VideoItem; watchedAt: number; progress: number; duration: number }>;
+  continuation?: string;
+}> {
+  const r = continuation
+    ? await auth.tvCall('browse', { continuation })
+    : await auth.tvCall('browse', { browseId: 'FEhistory' });
+  const page = collectItems(r);
+  const entries: Array<{ video: VideoItem; watchedAt: number; progress: number; duration: number }> = [];
+  const seen = new Set<string>();
+  const nowTs = Math.floor(Date.now() / 1000);
+  for (let i = 0; i < page.items.length && entries.length < limit; i++) {
+    const it = page.items[i];
+    if (it.kind !== 'video' || !seen.add(it.id)) continue;
+    const duration = it.durationSecs || 0;
+    const progress =
+      it.resumePercent !== undefined && duration > 0
+        ? Math.round((duration * it.resumePercent) / 100)
+        : 0;
+    entries.push({
+      video: it,
+      watchedAt: nowTs - i,
+      progress,
+      duration,
+    });
+  }
+  return { entries, continuation: page.continuation };
+}
+
+export async function accountPlaylists(): Promise<PlaylistItem[]> {
+  const out: PlaylistItem[] = [];
+  const seen = new Set<string>();
+  const push = (pl: PlaylistItem) => {
+    if (!pl.id || seen.has(pl.id)) return;
+    seen.add(pl.id);
+    out.push(pl);
+  };
+  for (const browseId of ['FEplaylist_aggregation', 'FElibrary']) {
+    try {
+      const r = await auth.tvCall('browse', { browseId });
+      const page = collectItems(r);
+      for (let i = 0; i < page.items.length; i++) {
+        const it = page.items[i];
+        if (it.kind === 'playlist') push(it);
+      }
+      if (out.length > 0) break;
+    } catch {
+      // try fallback browseId
+    }
+  }
+  return out;
+}
+
+export async function channelAvatar(channelId: string): Promise<string | undefined> {
+  if (!channelId) return undefined;
+  const r = await browse(channelId);
+  return (
+    smallThumb(getPath(r, '/metadata/channelMetadataRenderer/avatar')) ||
+    smallThumb(getPath(r, '/header/pageHeaderRenderer/content/pageHeaderViewModel/image/decoratedAvatarViewModel/avatar/avatarViewModel/image')) ||
+    bestThumb(getPath(r, '/header/c4TabbedHeaderRenderer/avatar'))
+  );
+}
+
+export async function channelByName(name: string): Promise<{ id: string; avatar?: string } | null> {
+  const q = name.trim();
+  if (!q) return null;
+  const page = await search(q, { kind: 2 });
+  const want = q.toLowerCase();
+  for (let i = 0; i < page.items.length; i++) {
+    const it = page.items[i];
+    if (it.kind === 'channel' && it.name.trim().toLowerCase() === want) {
+      return { id: it.id, avatar: it.avatar };
+    }
+  }
+  return null;
 }
 
 export function parseYoutubeUrl(input: string): { kind: 'video' | 'channel' | 'playlist'; id: string } | null {

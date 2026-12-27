@@ -238,7 +238,7 @@ fun ShortsScreen(
                         Box(Modifier.tvFocusablePill(shape = CircleShape, onClick = {
                             if (currentShort.channelUrl.isNotBlank()) onOpenChannel(currentShort.channelUrl, currentShort.channelName)
                         })) {
-                            TvAvatar(currentShort.channelAvatar, 42.dp)
+                            TvAvatar(url = currentShort.channelAvatar, size = 42.dp, name = currentShort.channelName)
                         }
                         Text(currentShort.channelName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Box(
@@ -336,6 +336,7 @@ fun MusicScreen(
     val settings by app.core.settings.settings.collectAsState()
     val pState by app.playerManager.state.collectAsState()
     val progress by app.playerManager.progress.collectAsState()
+    val avatarTick by app.core.avatarCache.updates.collectAsState()
 
     var feed by remember { mutableStateOf<HomeFeed?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -357,6 +358,14 @@ fun MusicScreen(
     }
 
     LaunchedEffect(settings.language, settings.region) { loadMusic() }
+
+    LaunchedEffect(feed) {
+        val videos = (feed?.shelves?.flatMap { it.items }.orEmpty() + feed?.items.orEmpty())
+            .filterIsInstance<VideoItem>()
+        if (videos.isNotEmpty()) {
+            app.core.avatarCache.prefetch(scope, videos, maxLookups = 20)
+        }
+    }
 
     LaunchedEffect(pState.isPlaying, pState.audioOnly, pState.lastInteractionMs, settings.screensaverDelaySec) {
         val delaySec = settings.screensaverDelaySec
@@ -418,7 +427,11 @@ fun MusicScreen(
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                             ) {
                                 itemsIndexed(items, key = { i, v -> "${v.id}_$i" }) { _, v ->
-                                    TvVideoShelfCard(v.toCardUi(strings), width = 280.dp, onClick = { onPlayAudio(v, items) })
+                                    val resolved = remember(v.id, v.channelAvatar, avatarTick) {
+                                        if (!v.channelAvatar.isNullOrBlank()) v
+                                        else v.copy(channelAvatar = app.core.avatarCache.get(v.channelId, v.channelName, v.channelUrl))
+                                    }
+                                    TvVideoShelfCard(resolved.toCardUi(strings), width = 280.dp, onClick = { onPlayAudio(resolved, items) })
                                 }
                             }
                         }
@@ -444,7 +457,11 @@ fun MusicScreen(
                                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         ) {
                                             itemsIndexed(vids, key = { i, v -> "${v.id}_$i" }) { _, v ->
-                                                TvVideoShelfCard(v.toCardUi(strings), width = 264.dp, onClick = { onPlayAudio(v, vids) })
+                                                val resolved = remember(v.id, v.channelAvatar, avatarTick) {
+                                                    if (!v.channelAvatar.isNullOrBlank()) v
+                                                    else v.copy(channelAvatar = app.core.avatarCache.get(v.channelId, v.channelName, v.channelUrl))
+                                                }
+                                                TvVideoShelfCard(resolved.toCardUi(strings), width = 280.dp, onClick = { onPlayAudio(resolved, vids) })
                                             }
                                         }
                                     }

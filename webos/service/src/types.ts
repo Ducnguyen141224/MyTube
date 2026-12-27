@@ -12,6 +12,7 @@ export interface VideoItem {
   publishedText?: string;
   publishedTs?: number;
   descriptionSnippet?: string;
+  resumePercent?: number;
   isLive: boolean;
   isShort: boolean;
   isUpcoming: boolean;
@@ -45,8 +46,16 @@ export type FeedItem =
   | ({ kind: 'channel' } & ChannelItem)
   | ({ kind: 'playlist' } & PlaylistItem);
 
+export interface ShelfItem {
+  id: string;
+  title: string;
+  kind?: 'videos' | 'shorts' | 'live' | 'channels' | 'playlists';
+  items: FeedItem[];
+}
+
 export interface Page {
   items: FeedItem[];
+  shelves?: ShelfItem[];
   continuation?: string;
 }
 

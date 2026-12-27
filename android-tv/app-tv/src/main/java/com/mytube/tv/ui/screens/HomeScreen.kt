@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -79,12 +80,24 @@ fun HomeScreen(
     val colors = MyTubeTheme.colors
     val strings = LocalTvStrings.current
     val settings by app.core.settings.settings.collectAsState()
-    val progressRows by app.core.db.history().progress().collectAsState(initial = emptyList())
-    val progressMap = remember(progressRows) {
-        progressRows.associate { row ->
+    val avatarTick by app.core.avatarCache.updates.collectAsState()
+    val historyRows by app.core.db.history().all().collectAsState(initial = emptyList())
+    val progressMap = remember(historyRows) {
+        historyRows.associate { row ->
             val frac = if (row.durationSec > 0L) (row.positionMs.toFloat() / (row.durationSec * 1000f)).coerceIn(0f, 1f) else 0f
             row.videoId to frac
         }
+    }
+    val continueWatchingVideos = remember(historyRows, settings.incognito) {
+        if (settings.incognito) emptyList()
+        else historyRows
+            .filter { row ->
+                row.durationSec > 0L &&
+                    row.positionMs > 10_000L &&
+                    (row.positionMs.toFloat() / (row.durationSec * 1000f)) < 0.95f
+            }
+            .take(12)
+            .map { it.toVideo() }
     }
 
     var feed by remember { mutableStateOf<HomeFeed?>(null) }
@@ -92,23 +105,36 @@ fun HomeScreen(
     var selectedChipIndex by remember { mutableIntStateOf(0) }
     var activeChipToken by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var loadingMore by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val deArrowOverrides = remember { mutableStateMapOf<String, Pair<String?, String?>>() }
     val scope = rememberCoroutineScope()
 
-    // A06: monotonic tracker + cancellable Job prevents fast chip switches from showing stale results
+    // Monotonic tracker + cancellable Job prevents fast chip switches from showing stale results
     val requestTracker = remember { RequestTracker() }
     var loadJob by remember { mutableStateOf<Job?>(null) }
+    var activeLoadToken by remember { mutableIntStateOf(0) }
 
-    // A05: restore last focused card + shelf position when returning from Watch
+    // Restore last focused card + shelf position when returning from Watch
     val restoreFocusRequester = remember { FocusRequester() }
     val verticalListState = rememberLazyListState()
     var restoredOnce by remember { mutableStateOf(false) }
 
+    val displayShelves = remember(feed, continueWatchingVideos, selectedChipIndex, strings.isVietnamese) {
+        val base = feed?.shelves.orEmpty()
+        if (selectedChipIndex == 0 && continueWatchingVideos.isNotEmpty()) {
+            listOf(Shelf(title = strings.get("Continue watching"), items = continueWatchingVideos)) + base
+        } else {
+            base
+        }
+    }
+
     fun loadHome(chipToken: String?) {
         activeChipToken = chipToken
         loadJob?.cancel()
+        loadingMore = false
         val token = requestTracker.nextToken()
+        activeLoadToken = token
         loadJob = scope.launch {
             loading = true
             errorText = null
@@ -121,7 +147,7 @@ fun HomeScreen(
                     val personal = runCatching { app.core.personalFeed.first() }.getOrDefault(emptyList())
                     if (browse != null && personal.isNotEmpty()) {
                         browse.copy(
-                            shelves = listOf(Shelf(strings.get("Home"), personal)) + browse.shelves,
+                            shelves = listOf(Shelf(strings.get("For you"), personal)) + browse.shelves,
                         )
                     } else {
                         browse ?: app.core.innerTube.browseExplore(null)
@@ -136,7 +162,12 @@ fun HomeScreen(
                 val normalizedShelves = if (filteredShelves.isNotEmpty()) {
                     filteredShelves
                 } else {
-                    buildFallbackShelves(filteredItems, strings.get("Home"), strings.get("Shorts"))
+                    buildFallbackShelves(
+                        filteredItems,
+                        strings.get("Recommended"),
+                        strings.get("More recommendations"),
+                        strings.get("Shorts"),
+                    )
                 }
                 feed = result.copy(shelves = normalizedShelves, items = filteredItems)
                 if (result.chips.isNotEmpty() && chipToken == null) {
@@ -157,19 +188,79 @@ fun HomeScreen(
         }
     }
 
+    fun loadMoreShelves() {
+        val currentFeed = feed ?: return
+        val next = currentFeed.continuation ?: return
+        if (loading || loadingMore) return
+        val capturedToken = activeLoadToken
+        loadingMore = true
+        scope.launch {
+            try {
+                val auth = app.core.account.tvAuth()
+                // Pass chipToken = null so InnerTube.browseHome uses continuation instead of re-fetching chip
+                val page = app.core.innerTube.browseHome(continuation = next, chipToken = null, auth = auth)
+                if (!requestTracker.isCurrent(capturedToken)) return@launch
+                val filter = app.core.currentContentFilter()
+                val existingItemKeys = currentFeed.items.map { it.key }.toHashSet()
+                val newItems = page.items.filter { filter.allows(it) && existingItemKeys.add(it.key) }
+                val extraShelves = page.shelves.map { s ->
+                    s.copy(items = s.items.filter { filter.allows(it) })
+                }.filter { it.items.isNotEmpty() }
+                val mergedShelves = if (extraShelves.isNotEmpty()) {
+                    currentFeed.shelves + extraShelves
+                } else if (newItems.isNotEmpty()) {
+                    currentFeed.shelves + buildFallbackShelves(
+                        newItems,
+                        strings.get("More recommendations"),
+                        strings.get("More recommendations"),
+                        strings.get("Shorts"),
+                    )
+                } else {
+                    currentFeed.shelves
+                }
+                val nextCont = page.continuation?.takeIf { it != next }
+                feed = currentFeed.copy(
+                    shelves = mergedShelves,
+                    items = currentFeed.items + newItems,
+                    continuation = nextCont,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep already loaded shelves intact on transient continuation errors
+            } finally {
+                if (requestTracker.isCurrent(capturedToken)) {
+                    loadingMore = false
+                }
+            }
+        }
+    }
+
     LaunchedEffect(settings.language, settings.region, settings.incognito) {
         selectedChipIndex = 0
         loadHome(null)
     }
 
+    // Auto-load next shelves when scrolling close to the bottom
+    val nearBottom by remember {
+        derivedStateOf {
+            val total = verticalListState.layoutInfo.totalItemsCount
+            val lastVisible = verticalListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            total > 0 && lastVisible >= total - 2
+        }
+    }
+    LaunchedEffect(nearBottom, feed?.continuation, loading, loadingMore) {
+        if (nearBottom && !loading && !loadingMore && feed?.continuation != null) {
+            loadMoreShelves()
+        }
+    }
+
     // Restore focus to remembered shelf/card after feed mounts (Home -> Watch -> Back)
-    LaunchedEffect(feed, loading) {
-        val f = feed ?: return@LaunchedEffect
-        if (loading || restoredOnce) return@LaunchedEffect
+    LaunchedEffect(displayShelves, loading) {
+        if (displayShelves.isEmpty() || loading || restoredOnce) return@LaunchedEffect
         val targetShelfId = focusMemory.lastShelfId ?: return@LaunchedEffect
-        val shelfIdx = f.shelves.indexOfFirst { idxMatch ->
-            val i = f.shelves.indexOf(idxMatch)
-            "home_${i}_${idxMatch.title}" == targetShelfId
+        val shelfIdx = displayShelves.withIndex().indexOfFirst { (i, s) ->
+            "home_${i}_${s.title}" == targetShelfId
         }
         if (shelfIdx >= 0) {
             restoredOnce = true
@@ -178,10 +269,18 @@ fun HomeScreen(
         }
     }
 
+    // Prefetch missing channel avatars progressively in background (bounded LRU)
+    LaunchedEffect(displayShelves) {
+        val videos = displayShelves.flatMap { it.items }.filterIsInstance<VideoItem>()
+        if (videos.isNotEmpty()) {
+            app.core.avatarCache.prefetch(scope, videos, maxLookups = 20)
+        }
+    }
+
     // Apply DeArrow lazily to visible video cards when enabled
-    LaunchedEffect(feed, settings.daTitles, settings.daThumbnails) {
+    LaunchedEffect(displayShelves, settings.daTitles, settings.daThumbnails) {
         if (!settings.daTitles && !settings.daThumbnails) return@LaunchedEffect
-        val videos = feed?.shelves?.flatMap { it.items }?.filterIsInstance<VideoItem>()?.take(24).orEmpty()
+        val videos = displayShelves.flatMap { it.items }.filterIsInstance<VideoItem>().take(24)
         for (v in videos) {
             if (deArrowOverrides.containsKey(v.id)) continue
             scope.launch {
@@ -198,7 +297,7 @@ fun HomeScreen(
             .fillMaxSize()
             .padding(top = TvTokens.OverscanVertical),
     ) {
-        // Topic chips row
+        // Top localized YouTube TV topic chips row
         if (chips.isNotEmpty()) {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = TvTokens.OverscanHorizontal),
@@ -217,7 +316,7 @@ fun HomeScreen(
                             .padding(horizontal = 18.dp, vertical = 9.dp),
                     ) {
                         Text(
-                            text = chip.label,
+                            text = strings.get(chip.label),
                             color = if (active) colors.chipSelectedFg else colors.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
@@ -237,7 +336,7 @@ fun HomeScreen(
                 ) {
                     repeat(2) {
                         Row(horizontalArrangement = Arrangement.spacedBy(TvTokens.CardGap)) {
-                            repeat(4) { TvSkeletonCard(width = 310.dp) }
+                            repeat(3) { TvSkeletonCard(width = 316.dp) }
                         }
                     }
                 }
@@ -252,7 +351,6 @@ fun HomeScreen(
                     Spacer(Modifier.height(16.dp))
                     Box(
                         modifier = Modifier
-                            // A06: Retry re-requests the currently active chip, NOT default Home
                             .tvFocusablePill(shape = RoundedCornerShape(24.dp), onClick = { loadHome(activeChipToken) })
                             .background(colors.chipSelectedBg)
                             .padding(horizontal = 24.dp, vertical = 12.dp),
@@ -262,19 +360,18 @@ fun HomeScreen(
                 }
             }
             else -> {
-                val shelves = feed?.shelves.orEmpty()
-                if (shelves.isEmpty()) {
+                if (displayShelves.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(tr("No videos"), color = colors.textSecondary, fontSize = 18.sp)
                     }
                 } else {
                     LazyColumn(
                         state = verticalListState,
-                        contentPadding = PaddingValues(bottom = TvTokens.OverscanVertical + 24.dp),
+                        contentPadding = PaddingValues(bottom = TvTokens.OverscanVertical + 28.dp),
                         verticalArrangement = Arrangement.spacedBy(TvTokens.ShelfSpacing),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        itemsIndexed(shelves, key = { idx, s -> "${s.title}_$idx" }) { shelfIdx, shelf ->
+                        itemsIndexed(displayShelves, key = { idx, s -> "${s.title}_$idx" }) { shelfIdx, shelf ->
                             val shelfId = "home_${shelfIdx}_${shelf.title}"
                             val rememberedIdx = focusMemory.get(shelfId, 0)
                             val rowState = rememberLazyListState(
@@ -291,7 +388,7 @@ fun HomeScreen(
                                         Spacer(Modifier.width(8.dp))
                                     }
                                     Text(
-                                        text = shelf.title.ifBlank { tr("Home") },
+                                        text = shelf.title.ifBlank { tr("Recommended") },
                                         color = colors.textPrimary,
                                         fontSize = 21.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -310,13 +407,18 @@ fun HomeScreen(
                                         when (item) {
                                             is VideoItem -> {
                                                 val override = deArrowOverrides[item.id]
+                                                val resolvedAvatar = item.channelAvatar
+                                                    ?: remember(item.id, avatarTick) {
+                                                        app.core.avatarCache.get(item.channelId, item.channelName, item.channelUrl)
+                                                    }
                                                 val branded = item.copy(
+                                                    channelAvatar = resolvedAvatar,
                                                     deArrowTitle = if (settings.daTitles) override?.first else null,
                                                     deArrowThumbnail = if (settings.daThumbnails) override?.second else null,
                                                 )
                                                 val cardUi = branded.toCardUi(
                                                     strings = strings,
-                                                    resumeProgress = progressMap[item.id] ?: 0f,
+                                                    resumeProgress = maxOf(progressMap[item.id] ?: 0f, item.resumePercent),
                                                 )
                                                 if (shelf.isShorts || item.isShort) {
                                                     TvShortCard(
@@ -328,7 +430,7 @@ fun HomeScreen(
                                                 } else {
                                                     TvVideoShelfCard(
                                                         video = cardUi,
-                                                        width = 310.dp,
+                                                        width = 316.dp,
                                                         onFocused = { focusMemory.remember(shelfId, idx) },
                                                         onLongClick = { onOpenMenu(branded) },
                                                         onClick = { onPlayVideo(branded, shelfVideos) },
@@ -351,6 +453,31 @@ fun HomeScreen(
                                 }
                             }
                         }
+
+                        if (feed?.continuation != null) {
+                            item(key = "home_load_more") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .tvFocusablePill(shape = RoundedCornerShape(24.dp), onClick = ::loadMoreShelves)
+                                            .background(colors.chipBg)
+                                            .padding(horizontal = 28.dp, vertical = 12.dp),
+                                    ) {
+                                        Text(
+                                            text = if (loadingMore) tr("Loading…") else tr("Load more shelves"),
+                                            color = colors.textPrimary,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -360,7 +487,8 @@ fun HomeScreen(
 
 private fun buildFallbackShelves(
     items: List<ContentItem>,
-    homeTitle: String,
+    primaryTitle: String,
+    moreTitle: String,
     shortsTitle: String,
 ): List<Shelf> {
     if (items.isEmpty()) return emptyList()
@@ -368,7 +496,7 @@ private fun buildFallbackShelves(
     val regular = items.filterNot { it is VideoItem && it.isShort }
     val shelves = mutableListOf<Shelf>()
     regular.chunked(8).forEachIndexed { idx, chunk ->
-        val title = if (idx == 0) homeTitle else ""
+        val title = if (idx == 0) primaryTitle else moreTitle
         shelves += Shelf(title = title, items = chunk, isShorts = false)
     }
     if (shorts.isNotEmpty()) {

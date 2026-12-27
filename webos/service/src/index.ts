@@ -8,6 +8,7 @@
  */
 import http from 'http';
 import * as auth from './auth';
+import { avatarCache } from './avatarCache';
 import { exportBackup, importBackupText } from './backup';
 import { applyContentFilter, cachedSubscriptionFeed, personalFeed, refreshSubscriptionFeed } from './feed';
 import * as httpClient from './http';
@@ -18,12 +19,14 @@ import { isAllowedOrigin, streamProxy } from './proxy';
 import * as services from './services';
 import { store, redactSecrets } from './store';
 import { attachProxyUrls, clearStreamCache, getStreams } from './streams';
-import { CastVideoEvent, SearchFilter, Settings, VideoItem } from './types';
+import { CastVideoEvent, FeedItem, SearchFilter, Settings, ShelfItem, VideoItem } from './types';
 import { checkForUpdate } from './updater';
 import { watchReporter } from './watchReporter';
 
+declare const __SERVICE_VERSION__: string | undefined;
+
 const SERVICE_ID = 'com.mytube.tv.service';
-const SERVICE_VERSION = '1.0.0';
+const SERVICE_VERSION = typeof __SERVICE_VERSION__ !== 'undefined' ? __SERVICE_VERSION__ : '1.0.1';
 const STARTED_AT = Date.now();
 
 httpClient.configureHttp(() => {
@@ -82,50 +85,121 @@ const handlers: Record<string, MethodHandler> = {
   home: async (p) => {
     const continuation = typeof p.continuation === 'string' && p.continuation ? p.continuation : undefined;
     const exploreCat = typeof p.exploreCategory === 'string' && p.exploreCategory ? p.exploreCategory : undefined;
+    const lang = store.getSettings().language || 'vi';
+    const isVi = lang.toLowerCase().startsWith('vi');
 
-    if (exploreCat) {
+    const localizedChips = () => [
+      { title: isVi ? 'Tất cả' : 'All', params: 'all', selected: !exploreCat || exploreCat === 'all' },
+      ...innertube.EXPLORE_CHANNELS.map((c) => ({
+        title: innertube.exploreLabel(c, lang),
+        params: c.id,
+        selected: Boolean(
+          exploreCat && (exploreCat.toLowerCase() === c.title.toLowerCase() || exploreCat === c.id),
+        ),
+      })),
+    ];
+
+    const filterAndFillShelf = async (shelf: ShelfItem): Promise<ShelfItem | null> => {
+      const filtered = applyContentFilter(shelf.items);
+      if (filtered.length === 0) return null;
+      const filled = await avatarCache.fillFeedItems(filtered.slice(0, 20), { maxLookups: 6 });
+      return { ...shelf, items: filled };
+    };
+
+    if (exploreCat && exploreCat !== 'all') {
       const cat =
-        innertube.EXPLORE_CHANNELS.find((c) => c.title.toLowerCase() === exploreCat.toLowerCase() || c.id === exploreCat) ||
-        innertube.EXPLORE_CHANNELS[0];
+        innertube.EXPLORE_CHANNELS.find(
+          (c) =>
+            c.title.toLowerCase() === exploreCat.toLowerCase() ||
+            c.titleVi.toLowerCase() === exploreCat.toLowerCase() ||
+            c.id === exploreCat,
+        ) || innertube.EXPLORE_CHANNELS[0];
       const page = await innertube.explore(cat.id);
-      return ok({ items: applyContentFilter(page.items), continuation: page.continuation, source: 'explore' });
+      const filtered = applyContentFilter(page.items);
+      const filled = await avatarCache.fillFeedItems(filtered, { maxLookups: 12 });
+      const title = innertube.exploreLabel(cat, lang);
+      return ok({
+        items: filled,
+        shelves: filled.length > 0 ? [{ id: `explore_${cat.id}`, title, kind: cat.title === 'Live' ? 'live' : 'videos', items: filled }] : [],
+        chips: localizedChips(),
+        continuation: page.continuation,
+        source: 'explore',
+      });
     }
 
     if (continuation) {
       if (continuation.startsWith('explore:')) {
         let idx = Number(continuation.slice(8));
         if (!Number.isInteger(idx) || idx < 0) idx = 0;
-        while (idx < innertube.EXPLORE_CHANNELS.length) {
+        const shelves: ShelfItem[] = [];
+        const flat: FeedItem[] = [];
+        let loadedCount = 0;
+        while (idx < innertube.EXPLORE_CHANNELS.length && loadedCount < 2) {
           const cat = innertube.EXPLORE_CHANNELS[idx];
-          const page = await innertube.explore(cat.id);
-          const filtered = applyContentFilter(page.items);
           idx++;
-          if (filtered.length > 0 || page.continuation) {
-            const nextCont =
-              page.continuation ||
-              (idx < innertube.EXPLORE_CHANNELS.length ? `explore:${idx}` : undefined);
-            return ok({ items: filtered, continuation: nextCont, source: 'explore' });
+          try {
+            const page = await innertube.explore(cat.id);
+            const filtered = applyContentFilter(page.items);
+            if (filtered.length > 0) {
+              const filled = await avatarCache.fillFeedItems(filtered.slice(0, 20), { maxLookups: 6 });
+              const shelf: ShelfItem = {
+                id: `explore_${cat.id}`,
+                title: innertube.exploreLabel(cat, lang),
+                kind: cat.title === 'Live' ? 'live' : 'videos',
+                items: filled,
+              };
+              shelves.push(shelf);
+              for (let k = 0; k < filled.length; k++) flat.push(filled[k]);
+              loadedCount++;
+            }
+          } catch {
+            // continue to next category
           }
         }
-        return ok({ items: [], source: 'explore' });
+        const nextCont = idx < innertube.EXPLORE_CHANNELS.length ? `explore:${idx}` : undefined;
+        return ok({ items: flat, shelves, continuation: nextCont, source: 'explore' });
       }
       if (auth.isSignedIn()) {
         const res = await auth.tvCall('browse', { continuation });
         const page = innertube.collectItems(res);
-        return ok({ items: applyContentFilter(page.items), continuation: page.continuation, source: 'account' });
+        const rawShelves = innertube.parseShelves(res);
+        const filtered = applyContentFilter(page.items);
+        const filled = await avatarCache.fillFeedItems(filtered, { maxLookups: 12 });
+        const shelves: ShelfItem[] = [];
+        for (let i = 0; i < rawShelves.length; i++) {
+          const s = await filterAndFillShelf(rawShelves[i]);
+          if (s) shelves.push(s);
+        }
+        return ok({ items: filled, shelves, continuation: page.continuation, source: 'account' });
       }
       const page = await innertube.browseContinue(continuation);
-      return ok({ items: applyContentFilter(page.items), continuation: page.continuation, source: 'explore' });
+      const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 10 });
+      return ok({ items: filled, shelves: [], continuation: page.continuation, source: 'explore' });
     }
 
     if (auth.isSignedIn()) {
       try {
         const acc = await innertube.accountHome();
         if (acc.items.length > 0) {
+          const filled = await avatarCache.fillFeedItems(applyContentFilter(acc.items), { maxLookups: 14 });
+          const shelves: ShelfItem[] = [];
+          for (let i = 0; i < acc.shelves.length; i++) {
+            const s = await filterAndFillShelf(acc.shelves[i]);
+            if (s) shelves.push(s);
+          }
+          if (shelves.length === 0 && filled.length > 0) {
+            shelves.push({
+              id: 'account_recommended',
+              title: isVi ? 'Đề xuất cho bạn' : 'Recommended',
+              kind: 'videos',
+              items: filled.slice(0, 20),
+            });
+          }
           return ok({
-            items: applyContentFilter(acc.items),
+            items: filled,
+            shelves,
             continuation: acc.continuation,
-            chips: acc.chips,
+            chips: acc.chips && acc.chips.length > 0 ? acc.chips : localizedChips(),
             source: 'account',
           });
         }
@@ -134,21 +208,85 @@ const handlers: Record<string, MethodHandler> = {
       }
     }
 
-    try {
-      const personal = await personalFeed();
-      if (personal.length > 0) {
-        return ok({ items: applyContentFilter(personal), source: 'personal' });
+    // Build rich 5-category multi-shelf Home (with optional personal "For you" + Shorts shelf)
+    const initialCats = innertube.EXPLORE_CHANNELS.slice(0, 5);
+    const [personalRes, shortsRes, ...catPages] = await Promise.all([
+      personalFeed().catch(() => [] as FeedItem[]),
+      innertube.shortsFeed().catch(() => ({ items: [] as VideoItem[] })),
+      ...initialCats.map((c) => innertube.explore(c.id).catch(() => ({ items: [] as FeedItem[] }))),
+    ]);
+
+    const shelves: ShelfItem[] = [];
+    const flat: FeedItem[] = [];
+    const seenFlat = new Set<string>();
+    const appendFlat = (items: FeedItem[]) => {
+      for (let i = 0; i < items.length; i++) {
+        if (!seenFlat.has(items[i].id)) {
+          seenFlat.add(items[i].id);
+          flat.push(items[i]);
+        }
       }
-    } catch {
-      // Fallback to explore
+    };
+
+    const personalFiltered = applyContentFilter(personalRes);
+    if (personalFiltered.length > 0) {
+      const filled = await avatarCache.fillFeedItems(personalFiltered.slice(0, 16), { maxLookups: 4 });
+      shelves.push({
+        id: 'personal_for_you',
+        title: isVi ? 'Dành cho bạn' : 'For you',
+        kind: 'videos',
+        items: filled,
+      });
+      appendFlat(filled);
     }
 
-    const fallback = await innertube.explore(innertube.EXPLORE_CHANNELS[0].id);
+    for (let i = 0; i < initialCats.length; i++) {
+      const cat = initialCats[i];
+      const filtered = applyContentFilter(catPages[i].items || []);
+      if (filtered.length > 0) {
+        const filled = await avatarCache.fillFeedItems(filtered.slice(0, 18), { maxLookups: 4 });
+        shelves.push({
+          id: `explore_${cat.id}`,
+          title: innertube.exploreLabel(cat, lang),
+          kind: cat.title === 'Live' ? 'live' : 'videos',
+          items: filled,
+        });
+        appendFlat(filled);
+      }
+      // Insert Shorts shelf after second category shelf for authentic TV Home rhythm
+      if (i === 1 && !store.getSettings().hideShorts && shortsRes.items.length > 0) {
+        let shortsList = shortsRes.items.slice();
+        const shortsCont = (shortsRes as { continuation?: string }).continuation;
+        if (shortsList.length < 6 && shortsCont) {
+          try {
+            const page2 = await innertube.shortsFeed(shortsCont);
+            const seenShort = new Set(shortsList.map((v) => v.id));
+            for (let k = 0; k < page2.items.length; k++) {
+              if (!seenShort.has(page2.items[k].id)) {
+                seenShort.add(page2.items[k].id);
+                shortsList.push(page2.items[k]);
+              }
+            }
+          } catch {
+            // keep seed item(s)
+          }
+        }
+        const shortItems: FeedItem[] = shortsList.slice(0, 10).map((v) => ({ kind: 'video', ...v }));
+        shelves.push({
+          id: 'home_shorts',
+          title: 'Shorts',
+          kind: 'shorts',
+          items: shortItems,
+        });
+      }
+    }
+
     return ok({
-      items: applyContentFilter(fallback.items),
-      continuation: fallback.continuation || 'explore:1',
-      source: 'explore',
-      chips: innertube.EXPLORE_CHANNELS.map((c) => ({ title: c.title, params: c.id })),
+      items: flat,
+      shelves,
+      continuation: initialCats.length < innertube.EXPLORE_CHANNELS.length ? `explore:${initialCats.length}` : undefined,
+      source: personalFiltered.length > 0 ? 'personal' : 'explore',
+      chips: localizedChips(),
     });
   },
 
@@ -159,7 +297,8 @@ const handlers: Record<string, MethodHandler> = {
     if (!query && !continuation) return ok({ items: [] });
     if (query && !continuation) store.addSearchQuery(query);
     const page = await innertube.search(query, filter, continuation);
-    return ok({ items: applyContentFilter(page.items), continuation: page.continuation });
+    const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 10 });
+    return ok({ items: filled, continuation: page.continuation });
   },
 
   suggestions: async (p) => {
@@ -224,7 +363,8 @@ const handlers: Record<string, MethodHandler> = {
         isMembersOnly: false,
       });
     }
-    return ok({ ...w, related: applyContentFilter(w.related) });
+    const relatedFilled = await avatarCache.fillFeedItems(applyContentFilter(w.related), { maxLookups: 8 });
+    return ok({ ...w, related: relatedFilled });
   },
 
   relatedContinue: async (p) => {
@@ -403,7 +543,30 @@ const handlers: Record<string, MethodHandler> = {
     return ok({ settings: updated });
   },
 
-  subscriptionsList: () => ok({ subscriptions: store.getSubscriptions() }),
+  subscriptionsList: async () => {
+    const local = store.getSubscriptions();
+    if (!auth.isSignedIn()) {
+      return ok({ subscriptions: local, signedIn: false });
+    }
+    try {
+      const remote = await innertube.accountSubscribedChannels();
+      const merged = local.slice();
+      const seen = new Set(local.map((s) => s.channelId));
+      for (let i = 0; i < remote.length; i++) {
+        const ch = remote[i];
+        if (!seen.has(ch.id)) {
+          seen.add(ch.id);
+          merged.push({ channelId: ch.id, name: ch.name, avatar: ch.avatar, addedAt: Math.floor(Date.now() / 1000) });
+        } else if (ch.avatar) {
+          const idx = merged.findIndex((x) => x.channelId === ch.id);
+          if (idx >= 0 && !merged[idx].avatar) merged[idx].avatar = ch.avatar;
+        }
+      }
+      return ok({ subscriptions: merged, signedIn: true });
+    } catch {
+      return ok({ subscriptions: local, signedIn: true });
+    }
+  },
 
   subscribe: (p) => {
     const channelId = typeof p.channelId === 'string' ? p.channelId : '';
@@ -418,10 +581,60 @@ const handlers: Record<string, MethodHandler> = {
 
   subscriptionsFeed: async (p) => {
     const filter = Array.isArray(p.channelFilter) ? (p.channelFilter as string[]) : undefined;
-    if (p.refresh) {
-      return ok(await refreshSubscriptionFeed(filter));
+    const continuation = typeof p.continuation === 'string' && p.continuation ? p.continuation : undefined;
+    const wantsRefresh = Boolean(p.refresh);
+
+    // When signed in and no explicit channel filter, fetch live YouTube account FEsubscriptions
+    if (auth.isSignedIn() && (!filter || filter.length === 0)) {
+      try {
+        const acc = await innertube.accountSubscriptionsFeed(continuation);
+        const filled = await avatarCache.fillVideoItems(acc.videos, { maxLookups: 14 });
+        return ok({
+          videos: filled,
+          continuation: acc.continuation,
+          updatedAt: Math.floor(Date.now() / 1000),
+          source: 'account',
+          signedIn: true,
+          failed: 0,
+        });
+      } catch (err) {
+        if (continuation) throw err;
+        // Fallback to local subscriptions cache/RSS below
+      }
     }
-    return ok({ ...cachedSubscriptionFeed(filter), failed: 0 });
+
+    const cached = cachedSubscriptionFeed(filter);
+    const hasSubs = store.getSubscriptions().length > 0;
+    if (wantsRefresh || (hasSubs && cached.videos.length === 0 && !continuation)) {
+      const refreshed = await refreshSubscriptionFeed(filter);
+      const filled = await avatarCache.fillVideoItems(refreshed.videos, { maxLookups: 10 });
+      return ok({ ...refreshed, videos: filled, source: 'local', signedIn: auth.isSignedIn() });
+    }
+    const filled = await avatarCache.fillVideoItems(cached.videos, { maxLookups: 8 });
+    return ok({ ...cached, videos: filled, failed: 0, source: 'local', signedIn: auth.isSignedIn() });
+  },
+
+  accountHistory: async (p) => {
+    if (!auth.isSignedIn()) {
+      return ok({ signedIn: false, entries: [] });
+    }
+    const continuation = typeof p.continuation === 'string' && p.continuation ? p.continuation : undefined;
+    const limit = typeof p.limit === 'number' && p.limit > 0 ? Math.min(100, Math.floor(p.limit)) : 50;
+    const page = await innertube.accountHistoryPage(continuation, limit);
+    const filledVideos = await avatarCache.fillVideoItems(
+      page.entries.map((e) => e.video),
+      { maxLookups: 14 },
+    );
+    const entries = page.entries.map((e, i) => ({ ...e, video: filledVideos[i] || e.video }));
+    return ok({ signedIn: true, entries, continuation: page.continuation });
+  },
+
+  accountPlaylists: async () => {
+    if (!auth.isSignedIn()) {
+      return ok({ signedIn: false, playlists: [] });
+    }
+    const playlists = await innertube.accountPlaylists();
+    return ok({ signedIn: true, playlists });
   },
 
   historyList: (p) => {

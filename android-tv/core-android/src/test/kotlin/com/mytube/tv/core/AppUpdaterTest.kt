@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,6 +62,9 @@ class AppUpdaterTest {
         assertTrue(AppUpdater.isPrereleaseVersion("1.2.0-beta1"))
         assertFalse(AppUpdater.isPrereleaseVersion("1.2.0"))
         assertEquals("1.4.2", AppUpdater.extractApkVersion("MyTube-TV-1.4.2.apk"))
+        assertEquals("1.1.0", AppUpdater.extractApkVersion("MyTube-1.1.0-arm64-v8a.apk"))
+        assertEquals("1.1.0", AppUpdater.extractApkVersion("MyTube-1.1.0-armeabi-v7a.apk"))
+        assertEquals("1.2.0-rc1", AppUpdater.extractApkVersion("MyTube-1.2.0-rc1-arm64-v8a.apk"))
 
         // Reject debug / unsigned / traversal APKs
         assertTrue(AppUpdater.isEligibleApkName("MyTube-TV-1.2.0-arm64-v8a.apk"))
@@ -220,7 +224,25 @@ class AppUpdaterTest {
             )
             assertTrue(badCert.downloadAndVerify(release).isFailure)
 
-            // Valid download + SHA + package + version + cert => succeeds & renames cleanly (no .part left)
+            // Equal versionCode rejection (must be strictly greater)
+            val equalCode = AppUpdater(
+                ctx, scope, settings, http, "1.0.0", "com.mytube.tv", false,
+                repoProvider = { "org/repo" }, apkVerifier = fakeVerifier(installedCode = 11L, archiveCode = 11L),
+                freeSpaceBytesProvider = { 100L * 1024 * 1024 }, updatesDirOverride = dir,
+            )
+            assertTrue(equalCode.downloadAndVerify(release).isFailure)
+
+            // Fail-closed: empty installed signing certs MUST be rejected!
+            val emptyInstalledCerts = AppUpdater(
+                ctx, scope, settings, http, "1.0.0", "com.mytube.tv", false,
+                repoProvider = { "org/repo" }, apkVerifier = fakeVerifier(installedCerts = emptySet()),
+                freeSpaceBytesProvider = { 100L * 1024 * 1024 }, updatesDirOverride = dir,
+            )
+            val emptyCertRes = emptyInstalledCerts.downloadAndVerify(release)
+            assertTrue(emptyCertRes.isFailure)
+            assertEquals(UpdateErrorCode.SIGNATURE_MISMATCH.name, emptyCertRes.exceptionOrNull()?.message)
+
+            // Valid download + SHA + package + version + cert => succeeds & renames cleanly (no .part / .staging.apk left)
             val good = AppUpdater(
                 ctx, scope, settings, http, "1.0.0", "com.mytube.tv", false,
                 repoProvider = { "org/repo" }, apkVerifier = fakeVerifier(),
@@ -231,7 +253,13 @@ class AppUpdaterTest {
             val file = ok.getOrThrow()
             assertEquals("MyTube-TV-1.1.0.apk", file.name)
             assertTrue(file.exists())
-            assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".part") })
+            assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".part") || it.name.endsWith(".staging.apk") })
+
+            // Tampered final file rejected by launchInstaller re-verification
+            val tampered = File(dir, "tampered.apk").apply { writeBytes("TAMPERED".toByteArray()) }
+            assertFalse(good.launchInstaller(tampered, release))
+            val tamperErr = good.state.value as UpdateState.Error
+            assertEquals(UpdateErrorCode.CHECKSUM_MISMATCH, tamperErr.code)
 
             // Cancel download emits CANCELLED error state
             good.cancelDownload()
@@ -242,6 +270,127 @@ class AppUpdaterTest {
             runCatching { server.close() }
             dir.deleteRecursively()
             t.interrupt()
+        }
+    }
+
+    @Test
+    fun v101_rejectsEmptyPayloadCachesShaSumsAndHandlesCancelRetryRace() = runTest {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val scope = TestScope(StandardTestDispatcher(testScheduler))
+        val settings = SettingsRepository(ctx, scope, isLowRamDevice = true)
+        val dir = File(ctx.cacheDir, "updater-v101-${System.nanoTime()}").apply { mkdirs() }
+        val payload = "SECOND_ATTEMPT_PAYLOAD".toByteArray()
+        val validSha = sha256(payload)
+        val reqCount = java.util.concurrent.atomic.AtomicInteger(0)
+        val sumsFetches = java.util.concurrent.atomic.AtomicInteger(0)
+        val firstChunkRead = java.util.concurrent.CountDownLatch(1)
+        val releaseFirst = java.util.concurrent.CountDownLatch(1)
+
+        val http = HttpClient()
+        val apiClient = http.apiClient.newBuilder().addInterceptor { chain ->
+            val u = chain.request().url.toString()
+            val text = when {
+                u.contains("api.github.com") -> """
+                [{
+                  "tag_name": "v1.1.0",
+                  "name": "v1.1.0",
+                  "prerelease": false,
+                  "draft": false,
+                  "assets": [
+                    {"name": "MyTube-1.1.0-arm64-v8a.apk", "browser_download_url": "https://github.com/org/repo/releases/download/v1.1.0/MyTube-1.1.0-arm64-v8a.apk", "size": ${payload.size}},
+                    {"name": "MyTube-1.1.0-armeabi-v7a.apk", "browser_download_url": "https://github.com/org/repo/releases/download/v1.1.0/MyTube-1.1.0-armeabi-v7a.apk", "size": ${payload.size}},
+                    {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/org/repo/releases/download/v1.1.0/SHA256SUMS.txt", "size": 100}
+                  ]
+                }]
+                """.trimIndent()
+                u.contains("SHA256SUMS.txt") -> {
+                    sumsFetches.incrementAndGet()
+                    "$validSha  ci/MyTube-1.1.0-arm64-v8a.apk\n$validSha  ci/MyTube-1.1.0-armeabi-v7a.apk\n"
+                }
+                else -> ""
+            }
+            okhttp3.Response.Builder()
+                .request(chain.request())
+                .protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .body(text.toByteArray().toResponseBody())
+                .build()
+        }.build()
+        val mediaClient = http.mediaClient.newBuilder().addInterceptor { chain ->
+            val url = chain.request().url.toString()
+            if (url.endsWith("empty.apk")) {
+                return@addInterceptor okhttp3.Response.Builder()
+                    .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200).message("OK")
+                    .body(ByteArray(0).toResponseBody())
+                    .build()
+            }
+            val n = reqCount.incrementAndGet()
+            if (n == 1) {
+                firstChunkRead.countDown()
+                releaseFirst.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                throw java.io.IOException("stale cancelled stream")
+            }
+            okhttp3.Response.Builder()
+                .request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1)
+                .code(200).message("OK")
+                .body(payload.toResponseBody())
+                .build()
+        }.build()
+        HttpClient::class.java.getDeclaredField("apiClient").apply { isAccessible = true }.set(http, apiClient)
+        HttpClient::class.java.getDeclaredField("mediaClient").apply { isAccessible = true }.set(http, mediaClient)
+
+        try {
+            val updater = AppUpdater(
+                ctx, scope, settings, http, "1.0.0", "com.mytube.tv", false,
+                repoProvider = { "org/repo" }, apkVerifier = fakeVerifier(),
+                deviceAbisProvider = { listOf("arm64-v8a", "armeabi-v7a") },
+                freeSpaceBytesProvider = { 100L * 1024 * 1024 }, updatesDirOverride = dir,
+            )
+
+            // 1. SHA256SUMS.txt fetched at most once across 2 matching assets
+            val rel = updater.fetchLatestRelease("org/repo", false, listOf("arm64-v8a", "armeabi-v7a")).getOrThrow()
+            assertEquals("MyTube-1.1.0-arm64-v8a.apk", rel?.apkName)
+            assertEquals(1, sumsFetches.get())
+
+            // 2. Empty 0-byte payload rejected
+            val emptyRel = rel!!.copy(
+                apkName = "empty.apk",
+                apkUrl = "https://github.com/org/repo/releases/download/v1.1.0/empty.apk",
+                apkSize = 0L,
+                sha256 = sha256(ByteArray(0)),
+            )
+            val emptyRes = updater.downloadAndVerify(emptyRel)
+            assertTrue(emptyRes.isFailure)
+            assertEquals(UpdateErrorCode.DOWNLOAD_FAILED.name, emptyRes.exceptionOrNull()?.message)
+
+            // 3. Cancel + immediate retry race: gen 1 finishes late and MUST NOT clobber gen 2's state/file
+            val realScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+            val raceUpdater = AppUpdater(
+                ctx, realScope, settings, http, "1.0.0", "com.mytube.tv", false,
+                repoProvider = { "org/repo" }, apkVerifier = fakeVerifier(),
+                freeSpaceBytesProvider = { 100L * 1024 * 1024 }, updatesDirOverride = dir,
+            )
+            raceUpdater.downloadAndInstall(rel)
+            assertTrue(firstChunkRead.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            raceUpdater.cancelDownload()
+            raceUpdater.retry(rel)
+            releaseFirst.countDown()
+            val deadline = System.currentTimeMillis() + 3000L
+            while (System.currentTimeMillis() < deadline && raceUpdater.state.value is UpdateState.Downloading) {
+                Thread.sleep(20)
+            }
+            val finalState = raceUpdater.state.value
+            // Either ReadyToInstall or PERMISSION_REQUIRED (after ReadyToInstall on Robolectric), NEVER CANCELLED or stale failure!
+            assertTrue(
+                "Expected gen 2 success state, got $finalState",
+                finalState is UpdateState.ReadyToInstall ||
+                    (finalState is UpdateState.Error && finalState.code == UpdateErrorCode.PERMISSION_REQUIRED),
+            )
+            assertTrue(File(dir, rel.apkName).exists())
+            assertTrue(dir.listFiles().orEmpty().none { it.name.endsWith(".staging.apk") })
+        } finally {
+            dir.deleteRecursively()
         }
     }
 }

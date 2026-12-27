@@ -37,7 +37,7 @@
 ### Checkpoint 0: Sẵn sàng thi công
 - [x] Đủ toolchain JDK, Android SDK 36, `adb`, `@webos-tools/cli`, Node.js.
 - [x] Đã chốt 5 câu hỏi mở trong `plan.md` (GPLv3+, Phương án A webOS, Full Scope, YouTube on TV 2025/2026, QR TV Device Code).
-- [x] `check-parity.mjs` pass 100% (1.240 key, 0 warning).
+- [x] `check-parity.mjs` pass 100% (1.260 key, 0 warning).
 
 ---
 

@@ -299,12 +299,12 @@ export const MOCK_PLAYLISTS: PlaylistSummary[] = [
 export const MOCK_HOME: HomeResponse = {
   chips: [
     { id: 'all', label: 'Tất cả' },
-    { id: '4k', label: '4K HDR' },
     { id: 'music', label: 'Âm nhạc' },
-    { id: 'tech', label: 'Công nghệ' },
-    { id: 'travel', label: 'Du lịch' },
+    { id: 'gaming', label: 'Trò chơi' },
+    { id: 'news', label: 'Tin tức' },
+    { id: 'sports', label: 'Thể thao' },
     { id: 'live', label: 'Trực tiếp' },
-    { id: 'cinema', label: 'Điện ảnh' },
+    { id: 'learning', label: 'Học tập' },
   ],
   shelves: [
     {
@@ -320,14 +320,26 @@ export const MOCK_HOME: HomeResponse = {
       items: MOCK_SHORTS,
     },
     {
-      id: 'shelf_hdr',
-      title: 'Trải nghiệm 4K HDR nổi bật',
+      id: 'shelf_music',
+      title: 'Âm nhạc',
       kind: 'videos',
-      items: [MOCK_VIDEOS[2], MOCK_VIDEOS[6], MOCK_VIDEOS[1], MOCK_VIDEOS[0], MOCK_VIDEOS[7], MOCK_VIDEOS[5]],
+      items: [MOCK_VIDEOS[3], MOCK_VIDEOS[4], MOCK_VIDEOS[5], MOCK_VIDEOS[1], MOCK_VIDEOS[7]],
+    },
+    {
+      id: 'shelf_gaming',
+      title: 'Trò chơi & Công nghệ',
+      kind: 'videos',
+      items: [MOCK_VIDEOS[0], MOCK_VIDEOS[5], MOCK_VIDEOS[2], MOCK_VIDEOS[6], MOCK_VIDEOS[1]],
+    },
+    {
+      id: 'shelf_hdr',
+      title: 'Tin tức & Khám phá 4K HDR',
+      kind: 'videos',
+      items: [MOCK_VIDEOS[2], MOCK_VIDEOS[6], MOCK_VIDEOS[1], MOCK_VIDEOS[0], MOCK_VIDEOS[7]],
     },
     {
       id: 'shelf_live',
-      title: 'Đang phát trực tiếp & Âm nhạc',
+      title: 'Trực tiếp',
       kind: 'live',
       items: [MOCK_VIDEOS[4], MOCK_VIDEOS[3], MOCK_VIDEOS[5], MOCK_VIDEOS[1]],
     },

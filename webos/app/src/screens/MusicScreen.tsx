@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { VideoItem } from '../types';
 import { Focusable } from '../components/Focusable';
 import { VirtualizedGrid } from '../components/VirtualizedShelf';
@@ -15,19 +15,27 @@ export const MusicScreen: React.FC<MusicScreenProps> = ({
   onStartScreensaver,
 }) => {
   const [tracks, setTracks] = useState<VideoItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    let alive = true;
+  const load = useCallback(() => {
+    setLoading(true);
+    setError('');
     myTubeClient
       .search('acoustic music')
       .then((res) => {
-        if (alive) setTracks(res.items);
+        setTracks(res.items);
+        setLoading(false);
       })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+      .catch((err) => {
+        setLoading(false);
+        setError(err instanceof Error ? err.message : t('Something went wrong'));
+      });
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <div>
@@ -45,11 +53,26 @@ export const MusicScreen: React.FC<MusicScreenProps> = ({
         </Focusable>
       </div>
 
-      <VirtualizedGrid
-        prefix="music"
-        items={tracks}
-        onOpen={(v, q, i) => onOpenAudio(v, q, i)}
-      />
+      {loading ? (
+        <div className="stage-subtitle">{t('Loading…')}</div>
+      ) : error ? (
+        <div>
+          <div className="stage-subtitle" style={{ marginBottom: 14 }}>
+            {error}
+          </div>
+          <Focusable focusId="music:retry" className="pill-btn is-primary" onClick={load}>
+            {t('Try again')}
+          </Focusable>
+        </div>
+      ) : tracks.length === 0 ? (
+        <div className="stage-subtitle">{t('Nothing here yet')}</div>
+      ) : (
+        <VirtualizedGrid
+          prefix="music"
+          items={tracks}
+          onOpen={(v, q, i) => onOpenAudio(v, q, i)}
+        />
+      )}
     </div>
   );
 };

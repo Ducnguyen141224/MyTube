@@ -1,5 +1,6 @@
 package com.mytube.tv.core.account
 
+import com.mytube.tv.core.innertube.ChannelAvatarCache
 import com.mytube.tv.core.innertube.ClientProfile
 import com.mytube.tv.core.innertube.InnerTube
 import com.mytube.tv.core.innertube.InnerTubeAuth
@@ -8,6 +9,8 @@ import com.mytube.tv.core.innertube.JsonExt
 import com.mytube.tv.core.innertube.JsonExt.get
 import com.mytube.tv.core.model.ChannelItem
 import com.mytube.tv.core.model.HomeFeed
+import com.mytube.tv.core.model.PagedResult
+import com.mytube.tv.core.model.PlaylistItem
 import com.mytube.tv.core.model.VideoItem
 import com.mytube.tv.core.net.HttpClient
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +110,7 @@ class AccountRepository(
     private val lock = Mutex()
     private val epochCounter = AtomicLong(1L)
     private var session: TvSession? = load()
+    @Volatile var avatarCache: ChannelAvatarCache? = null
 
     /** Monotonic session generation bumped whenever sign-in state or account identity changes. */
     val accountEpoch: Long get() = epochCounter.get()
@@ -277,33 +281,91 @@ class AccountRepository(
 
     suspend fun homeFeed(continuation: String? = null): HomeFeed? {
         val auth = tvAuth() ?: return null
-        return innerTube.browseHome(continuation = continuation, auth = auth)
+        val feed = innerTube.browseHome(continuation = continuation, auth = auth)
+        return avatarCache?.fillFeed(feed, maxLookups = 12) ?: feed
+    }
+
+    /** Account subscription videos (`FEsubscriptions` via `TVHTML5_V7`) with continuation & avatars. */
+    suspend fun subscriptionsFeed(continuation: String? = null): PagedResult<VideoItem> {
+        val auth = tvAuth() ?: return PagedResult(emptyList(), null)
+        val page = innerTube.browseSubscriptionsFeed(auth, continuation)
+        val filled = avatarCache?.fillAvatars(page.items, maxLookups = 16) ?: page.items
+        return page.copy(items = filled)
+    }
+
+    /** Account playlists (`FEplaylist_aggregation`, fallback `FElibrary`) incl. Watch Later & Liked Videos. */
+    suspend fun playlists(): List<PlaylistItem> {
+        val auth = tvAuth() ?: return emptyList()
+        return innerTube.browseAccountPlaylists(auth)
     }
 
     suspend fun subscribedChannels(): List<ChannelItem> {
         val auth = tvAuth() ?: return emptyList()
-        val r = innerTube.call("browse", ClientProfile.TVHTML5_V7, auth) { put("browseId", "FEsubscriptions") }
         val out = LinkedHashMap<String, ChannelItem>()
-        for (t in JsonExt.findAll(r, "tabRenderer")) {
-            val ep = JsonExt.at(t, "/endpoint/browseEndpoint") ?: JsonExt.find(t, "browseEndpoint") ?: continue
-            val id = JsonExt.str(ep["browseId"])?.takeIf { it.startsWith("UC") }
-                ?: JsonExt.str(ep["params"])?.let(::channelIdFromParams)
-                ?: continue
-            out.getOrPut(id) {
-                ChannelItem(
-                    url = ItemParser.channelUrl(id),
-                    id = id,
-                    name = JsonExt.text(t["title"]),
-                    avatar = JsonExt.bestThumb(t["thumbnail"]),
-                )
+        suspend fun scan(browseId: String) {
+            val r = innerTube.call("browse", ClientProfile.TVHTML5_V7, auth) { put("browseId", browseId) }
+            for (tag in listOf("tabRenderer", "pivotTabRenderer")) {
+                for (t in JsonExt.findAll(r, tag)) {
+                    val ep = JsonExt.at(t, "/endpoint/browseEndpoint")
+                        ?: JsonExt.at(t, "/navigationEndpoint/browseEndpoint")
+                        ?: JsonExt.find(t, "browseEndpoint")
+                        ?: continue
+                    val id = JsonExt.str(ep["browseId"])?.takeIf { it.startsWith("UC") }
+                        ?: JsonExt.str(ep["params"])?.let(::channelIdFromParams)
+                        ?: continue
+                    val title = JsonExt.text(t["title"]).trim()
+                    if (title.isEmpty() && id in out) continue
+                    out.getOrPut(id) {
+                        ChannelItem(
+                            url = ItemParser.channelUrl(id),
+                            id = id,
+                            name = title,
+                            avatar = JsonExt.smallThumb(t["thumbnail"]),
+                        )
+                    }
+                }
+            }
+            val parsed = ItemParser.collect(r)
+            for (item in parsed.items) {
+                when (item) {
+                    is ChannelItem -> out.putIfAbsent(item.id, item)
+                    is VideoItem -> {
+                        val id = item.channelId?.takeIf { it.startsWith("UC") } ?: continue
+                        if (item.channelName.isBlank()) continue
+                        out.getOrPut(id) {
+                            ChannelItem(
+                                url = ItemParser.channelUrl(id),
+                                id = id,
+                                name = item.channelName,
+                                avatar = item.channelAvatar,
+                            )
+                        }
+                    }
+                    else -> Unit
+                }
             }
         }
-        return out.values.toList()
+        runCatching { scan("FEsubscriptions") }
+        if (out.isEmpty()) {
+            runCatching { scan("FEchannels") }
+        }
+        val list = out.values.toList()
+        avatarCache?.seed(list)
+        return list
+    }
+
+    /** Paginated live YouTube account watch history (`FEhistory`) with resume progress & avatars. */
+    suspend fun watchHistoryPage(continuation: String? = null, limit: Int = 50): PagedResult<VideoItem> {
+        val auth = tvAuth() ?: return PagedResult(emptyList(), null)
+        val page = innerTube.browseHistoryPage(auth, continuation, limit)
+        val filled = avatarCache?.fillAvatars(page.items, maxLookups = 16) ?: page.items
+        return page.copy(items = filled)
     }
 
     suspend fun watchHistory(limit: Int = 200): List<VideoItem> {
         val auth = tvAuth() ?: return emptyList()
-        return innerTube.browseHistory(auth, limit)
+        val items = innerTube.browseHistory(auth, limit)
+        return avatarCache?.fillAvatars(items, maxLookups = 16) ?: items
     }
 
     suspend fun searchHistory(): List<String> {

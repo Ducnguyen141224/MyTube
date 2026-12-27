@@ -61,6 +61,14 @@ export const IconMusic: React.FC<IconProps> = ({ size, className }) => (
   </svg>
 );
 
+export const IconHistory: React.FC<IconProps> = ({ size, className }) => (
+  <svg {...base(size, className)}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5" />
+    <path d="M3.5 4.5v4h4" />
+    <path d="M12 7.5v5l3.2 1.8" />
+  </svg>
+);
+
 export const IconLibrary: React.FC<IconProps> = ({ size, className }) => (
   <svg {...base(size, className)}>
     <rect x="6" y="4" width="14" height="13" rx="2" />

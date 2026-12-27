@@ -1,17 +1,24 @@
 package com.mytube.tv.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,26 +32,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
+import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.mytube.tv.MyTubeApp
 import com.mytube.tv.core.db.AppDatabase
 import com.mytube.tv.core.db.BlockedChannel
 import com.mytube.tv.core.model.ResolvedLink
 import com.mytube.tv.core.model.VideoItem
+import com.mytube.tv.core.update.UpdateState
 import com.mytube.tv.i18n.tr
 import com.mytube.tv.ui.components.RailNavLabels
 import com.mytube.tv.ui.components.TvChoiceRow
 import com.mytube.tv.ui.components.TvNavigationRail
 import com.mytube.tv.ui.components.TvSidePanel
+import com.mytube.tv.ui.components.tvFocusablePill
 import com.mytube.tv.ui.navigation.BackOutcome
 import com.mytube.tv.ui.navigation.BackStackReducer
 import com.mytube.tv.ui.navigation.FocusMemory
 import com.mytube.tv.ui.navigation.NavigationState
-import com.mytube.tv.ui.navigation.PlayerOverlay
 import com.mytube.tv.ui.navigation.TvRoute
 import com.mytube.tv.ui.screens.AccountScreen
 import com.mytube.tv.ui.screens.ChannelScreen
@@ -76,17 +86,24 @@ fun MyTubeTvRoot(
     onExitApp: () -> Unit,
 ) {
     val colors = MyTubeTheme.colors
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by app.core.settings.settings.collectAsState()
     val account by app.core.account.account.collectAsState()
-    val updaterDialogVisible by app.core.appUpdater.showDialog.collectAsState()
     val updaterState by app.core.appUpdater.state.collectAsState()
-    val strings = com.mytube.tv.i18n.LocalTvStrings.current
     val focusMemory = remember { FocusMemory() }
     val railFocusRequester = remember { FocusRequester() }
 
+    val uiPrefs = remember(context) { context.getSharedPreferences("mytube_tv_ui", Context.MODE_PRIVATE) }
+    var dismissedUpdateVersion by remember {
+        mutableStateOf(uiPrefs.getString("dismissed_update_version", null))
+    }
+
     var navState by remember { mutableStateOf(NavigationState()) }
     var menuVideo by remember { mutableStateOf<VideoItem?>(null) }
+
+    val availableRelease = (updaterState as? UpdateState.Available)?.release
+    val hasUpdate = availableRelease != null
 
     fun navigate(route: TvRoute) {
         navState = BackStackReducer.navigate(navState, route)
@@ -102,6 +119,13 @@ fun MyTubeTvRoot(
         if (openPlayerInitially && app.playerManager.state.value.current != null) {
             navState = BackStackReducer.navigate(navState, TvRoute.Watch)
             onOpenPlayerConsumed()
+        }
+    }
+
+    // Sync signed-in account subscriptions/history/searches if stale (6h cooldown)
+    LaunchedEffect(account) {
+        if (account != null) {
+            runCatching { app.core.accountSync.syncIfStale() }
         }
     }
 
@@ -156,6 +180,12 @@ fun MyTubeTvRoot(
         }
     }
 
+    val onUpdatesPage = (navState.currentRoute as? TvRoute.Settings)?.initialCategory == "updates"
+    val showUpdateBanner = availableRelease != null &&
+        availableRelease.version != dismissedUpdateVersion &&
+        !navState.activePlayerOpen &&
+        !onUpdatesPage
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -198,6 +228,7 @@ fun MyTubeTvRoot(
                         app = app,
                         onPlayVideo = { v, q -> playAndWatch(v, q) },
                         onOpenChannel = { url, name -> navigate(TvRoute.Channel(url, name)) },
+                        onOpenAccount = { navigate(TvRoute.Account) },
                     )
                     is TvRoute.Shorts -> ShortsScreen(
                         app = app,
@@ -219,6 +250,7 @@ fun MyTubeTvRoot(
                     is TvRoute.History -> HistoryScreen(
                         app = app,
                         onPlayVideo = { v, q -> playAndWatch(v, q) },
+                        onOpenAccount = { navigate(TvRoute.Account) },
                     )
                     is TvRoute.Channel -> ChannelScreen(
                         app = app,
@@ -272,6 +304,7 @@ fun MyTubeTvRoot(
                 currentRoute = navState.currentRoute,
                 expanded = navState.railExpanded,
                 incognito = settings.incognito,
+                hasUpdate = hasUpdate,
                 accountName = account?.name,
                 accountAvatarUrl = account?.avatar,
                 labels = RailNavLabels(
@@ -281,6 +314,7 @@ fun MyTubeTvRoot(
                     subscriptions = tr("Subscriptions"),
                     shorts = tr("Shorts"),
                     music = tr("Music"),
+                    history = tr("Watched videos"),
                     library = tr("Library"),
                     settings = tr("Settings"),
                     incognito = tr("Incognito"),
@@ -331,26 +365,56 @@ fun MyTubeTvRoot(
             }
         }
 
-        // Global remote-friendly In-App Update dialog (U01)
-        if (updaterDialogVisible) {
-            val rel = (updaterState as? com.mytube.tv.core.update.UpdateState.Available)?.release
-            if (rel != null) {
-                com.mytube.tv.ui.components.TvConfirmDialog(
-                    title = tr("Update available: {0}", rel.version),
-                    message = buildString {
-                        if (rel.notes.isNotBlank()) append(rel.notes.take(360)).append("\n\n")
-                        append(strings.get("Android TV will open the system confirmation dialog to install this update"))
-                    },
-                    confirmLabel = tr("Update now"),
-                    cancelLabel = tr("Cancel"),
-                    destructive = false,
-                    onConfirm = {
-                        app.core.appUpdater.dismissDialog()
-                        app.core.appUpdater.downloadAndInstall(rel)
-                        navigate(TvRoute.Settings("updates"))
-                    },
-                    onDismiss = { app.core.appUpdater.dismissDialog() },
+        // Non-blocking top-right Update Notification Banner (dismissible per version via SharedPreferences)
+        AnimatedVisibility(
+            visible = showUpdateBanner,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 20.dp, end = TvTokens.OverscanHorizontal),
+        ) {
+            val rel = availableRelease ?: return@AnimatedVisibility
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xF01C1C1C))
+                    .border(1.dp, colors.accent.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Filled.SystemUpdate, null, Modifier.size(20.dp), tint = colors.accent)
+                Text(
+                    text = tr("New update available: v{0}", rel.version),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
+                Spacer(Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .tvFocusablePill(shape = RoundedCornerShape(16.dp), onClick = {
+                            app.core.appUpdater.dismissDialog()
+                            navigate(TvRoute.Settings("updates"))
+                        })
+                        .background(colors.accent)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(tr("View details"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .tvFocusablePill(shape = RoundedCornerShape(16.dp), onClick = {
+                            dismissedUpdateVersion = rel.version
+                            uiPrefs.edit().putString("dismissed_update_version", rel.version).apply()
+                            app.core.appUpdater.dismissDialog()
+                        })
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text(tr("Later"), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
             }
         }
 

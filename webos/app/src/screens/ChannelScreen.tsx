@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ChannelSummary, PlaylistSummary, VideoItem } from '../types';
 import { Focusable } from '../components/Focusable';
+import { ChannelAvatar } from '../components/ChannelAvatar';
 import { VirtualizedGrid } from '../components/VirtualizedShelf';
 import { myTubeClient } from '../luna';
 import { RequestGuard } from '../lib/requestGuard';
@@ -83,7 +84,13 @@ export const ChannelScreen: React.FC<ChannelScreenProps> = ({
       )}
 
       <div className="channel-hero-row">
-        {info.avatar && <img src={info.avatar} alt="" className="channel-avatar-lg" />}
+        <ChannelAvatar
+          src={info.avatar}
+          name={info.name}
+          id={info.id}
+          size={88}
+          className="channel-avatar-lg"
+        />
         <div style={{ flex: 1 }}>
           <h1 className="stage-title">{info.name}</h1>
           <div className="stage-subtitle">

@@ -28,12 +28,15 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 data class AppRelease(
     val tag: String,
@@ -165,8 +168,8 @@ class AndroidApkVerifier(
     private fun extractCertSha256(info: android.content.pm.PackageInfo): Set<String> {
         val sigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signingInfo = info.signingInfo ?: return emptySet()
-            if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners
-            else signingInfo.signingCertificateHistory
+            signingInfo.apkContentsSigners?.takeIf { it.isNotEmpty() }
+                ?: signingInfo.signingCertificateHistory
         } else {
             info.signatures
         } ?: return emptySet()
@@ -223,7 +226,10 @@ class AppUpdater(
     val showDialog: StateFlow<Boolean> = _showDialog.asStateFlow()
 
     private val json = Json { ignoreUnknownKeys = true }
-    private var downloadJob: Job? = null
+    @Volatile private var downloadJob: Job? = null
+    private val downloadGeneration = AtomicLong(0L)
+    private val activeCall = AtomicReference<Call?>(null)
+    private val checkInFlight = AtomicBoolean(false)
     private val downloadCancelled = AtomicBoolean(false)
 
     private fun updatesDir(): File = updatesDirOverride ?: File(context.filesDir, "updates")
@@ -238,7 +244,7 @@ class AppUpdater(
 
     fun isPlayStoreInstall(): Boolean = apkVerifier.isPlayStoreInstall()
 
-    /** Removes stale `.part` staging files always, and old APKs when cleanup preference is enabled. */
+    /** Removes stale `.part` / `.staging.apk` files always, and old APKs when cleanup preference is enabled. */
     fun cleanupDownloadedApks() {
         scope.launch(Dispatchers.IO) {
             runCatching {
@@ -247,14 +253,16 @@ class AppUpdater(
                 if (settings.current.deleteApkAfterInstall) {
                     dir.deleteRecursively()
                 } else {
-                    dir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
+                    dir.listFiles()
+                        ?.filter { it.name.endsWith(".part") || it.name.endsWith(".staging.apk") }
+                        ?.forEach { it.delete() }
                 }
             }
         }
     }
 
     fun checkForUpdate(manual: Boolean) {
-        if (_state.value is UpdateState.Checking || _state.value is UpdateState.Downloading) return
+        if (_state.value is UpdateState.Downloading) return
         if (isPlayStoreInstall()) {
             _state.value = if (manual) UpdateState.PlayStoreManaged else UpdateState.Idle
             return
@@ -276,36 +284,43 @@ class AppUpdater(
         if (!manual && now - lastCheckMsProvider() < AUTO_CHECK_INTERVAL_MS) {
             return
         }
+        if (!checkInFlight.compareAndSet(false, true)) return
         _state.value = UpdateState.Checking
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                fetchLatestRelease(
-                    repo = repo,
-                    includePrerelease = includePrereleaseProvider(),
-                    deviceAbis = deviceAbisProvider(),
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    fetchLatestRelease(
+                        repo = repo,
+                        includePrerelease = includePrereleaseProvider(),
+                        deviceAbis = deviceAbisProvider(),
+                    )
+                }
+                result.fold(
+                    onSuccess = { release ->
+                        saveLastCheckMs(nowMs())
+                        if (release != null) {
+                            _state.value = UpdateState.Available(release)
+                            _showDialog.value = true
+                        } else {
+                            _state.value = UpdateState.UpToDate
+                        }
+                    },
+                    onFailure = { e ->
+                        val code = (e as? UpdateFailure)?.code ?: classifyNetworkError(e)
+                        val detail = (e as? UpdateFailure)?.detail.orEmpty()
+                        _state.value = if (manual) UpdateState.Error(code, detail) else UpdateState.Idle
+                    },
                 )
+            } finally {
+                checkInFlight.set(false)
             }
-            result.fold(
-                onSuccess = { release ->
-                    saveLastCheckMs(nowMs())
-                    if (release != null) {
-                        _state.value = UpdateState.Available(release)
-                        _showDialog.value = true
-                    } else {
-                        _state.value = UpdateState.UpToDate
-                    }
-                },
-                onFailure = { e ->
-                    val code = (e as? UpdateFailure)?.code ?: classifyNetworkError(e)
-                    val detail = (e as? UpdateFailure)?.detail.orEmpty()
-                    _state.value = if (manual) UpdateState.Error(code, detail) else UpdateState.Idle
-                },
-            )
         }
     }
 
     fun cancelDownload() {
+        downloadGeneration.incrementAndGet()
         downloadCancelled.set(true)
+        activeCall.getAndSet(null)?.cancel()
         downloadJob?.cancel()
         downloadJob = null
         val cur = _state.value
@@ -319,22 +334,28 @@ class AppUpdater(
     }
 
     fun downloadAndInstall(release: AppRelease) {
-        if (_state.value is UpdateState.Downloading) return
         if (isPlayStoreInstall()) {
             _state.value = UpdateState.PlayStoreManaged
             return
         }
+        // Cancel any previous in-flight attempt before starting a new generation.
+        activeCall.getAndSet(null)?.cancel()
+        downloadJob?.cancel()
+        val gen = downloadGeneration.incrementAndGet()
         downloadCancelled.set(false)
         _state.value = UpdateState.Downloading(release, 0f, 0L, release.apkSize)
         downloadJob = scope.launch {
-            val result = withContext(Dispatchers.IO) { downloadAndVerify(release) }
+            val result = withContext(Dispatchers.IO) { downloadAndVerify(release, gen) }
+            if (downloadGeneration.get() != gen) return@launch
             result.fold(
                 onSuccess = { file ->
+                    if (downloadGeneration.get() != gen) return@launch
                     _state.value = UpdateState.ReadyToInstall(release, file)
-                    launchInstaller(file)
+                    launchInstaller(file, release)
                 },
                 onFailure = { e ->
-                    if (e is CancellationException || downloadCancelled.get()) {
+                    if (downloadGeneration.get() != gen) return@launch
+                    if (e is CancellationException) {
                         _state.value = UpdateState.Error(UpdateErrorCode.CANCELLED, release = release)
                     } else {
                         val code = (e as? UpdateFailure)?.code ?: classifyNetworkError(e)
@@ -346,14 +367,29 @@ class AppUpdater(
         }
     }
 
-    fun launchInstaller(file: File): Boolean {
+    fun launchInstaller(file: File, release: AppRelease? = null): Boolean {
         if (!file.exists()) return false
         if (isPlayStoreInstall()) {
             _state.value = UpdateState.PlayStoreManaged
             return false
         }
+        // Re-verify final APK integrity and signing identity immediately before launching OS installer.
+        runCatching {
+            if (release?.sha256 != null) {
+                val actual = sha256OfFile(file)
+                if (!verifySha256(actual, release.sha256)) {
+                    throw UpdateFailure(UpdateErrorCode.CHECKSUM_MISMATCH)
+                }
+            }
+            verifyArchiveIdentity(file, release?.version.orEmpty())
+        }.onFailure { e ->
+            val code = (e as? UpdateFailure)?.code ?: UpdateErrorCode.INVALID_PACKAGE
+            val detail = (e as? UpdateFailure)?.detail.orEmpty()
+            _state.value = UpdateState.Error(code, detail, release)
+            return false
+        }
         if (!context.packageManager.canRequestPackageInstalls()) {
-            _state.value = UpdateState.Error(UpdateErrorCode.PERMISSION_REQUIRED)
+            _state.value = UpdateState.Error(UpdateErrorCode.PERMISSION_REQUIRED, release = release)
             runCatching {
                 val permIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                     data = Uri.parse("package:${context.packageName}")
@@ -372,7 +408,7 @@ class AppUpdater(
             context.startActivity(intent)
             true
         }.getOrElse { e ->
-            _state.value = UpdateState.Error(UpdateErrorCode.INSTALL_LAUNCH_FAILED, e.message.orEmpty())
+            _state.value = UpdateState.Error(UpdateErrorCode.INSTALL_LAUNCH_FAILED, e.message.orEmpty(), release)
             false
         }
     }
@@ -412,7 +448,10 @@ class AppUpdater(
         best
     }
 
-    internal fun downloadAndVerify(release: AppRelease): Result<File> = runCatching {
+    internal fun downloadAndVerify(
+        release: AppRelease,
+        gen: Long = downloadGeneration.get(),
+    ): Result<File> = runCatching {
         val repo = repoProvider().trim()
         if (!isHttpsGitHubAssetUrl(release.apkUrl, repo)) {
             throw UpdateFailure(UpdateErrorCode.INVALID_MANIFEST, "Invalid URL")
@@ -429,33 +468,46 @@ class AppUpdater(
         }
 
         val safeName = release.apkName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val partFile = File(dir, "$safeName.part")
+        // Unique per-attempt staging file ending in `.apk` so PackageManager.getPackageArchiveInfo works across Android 11+/OEM TV boxes.
+        val stagingFile = File(dir, "$safeName.$gen.staging.apk")
         val finalFile = File(dir, safeName)
-        if (partFile.exists()) partFile.delete()
+        if (stagingFile.exists()) stagingFile.delete()
 
         val req = Request.Builder().url(release.apkUrl).header("User-Agent", HttpClient.BROWSER_UA).build()
+        val call = http.mediaClient.newCall(req)
+        activeCall.set(call)
         try {
-            http.mediaClient.newCall(req).execute().use { resp ->
+            if (downloadGeneration.get() != gen) {
+                call.cancel()
+                throw UpdateFailure(UpdateErrorCode.CANCELLED)
+            }
+            call.execute().use { resp ->
                 if (!resp.isSuccessful) throw UpdateFailure(UpdateErrorCode.HTTP_ERROR, resp.code.toString())
                 val total = resp.body.contentLength().takeIf { it > 0 } ?: release.apkSize
                 val digest = MessageDigest.getInstance("SHA-256")
                 var written = 0L
                 resp.body.byteStream().use { input ->
-                    partFile.outputStream().use { output ->
+                    stagingFile.outputStream().use { output ->
                         val buf = ByteArray(64 * 1024)
                         while (true) {
-                            if (downloadCancelled.get()) throw UpdateFailure(UpdateErrorCode.CANCELLED)
+                            if (downloadGeneration.get() != gen) throw UpdateFailure(UpdateErrorCode.CANCELLED)
                             val n = input.read(buf)
                             if (n <= 0) break
                             output.write(buf, 0, n)
                             digest.update(buf, 0, n)
                             written += n
-                            val pct = if (total > 0) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
-                            _state.value = UpdateState.Downloading(release, pct, written, total)
+                            if (downloadGeneration.get() == gen) {
+                                val pct = if (total > 0) (written.toFloat() / total).coerceIn(0f, 1f) else 0f
+                                _state.value = UpdateState.Downloading(release, pct, written, total)
+                            }
                         }
                     }
                 }
-                if (release.apkSize > 0 && partFile.length() != release.apkSize) {
+                if (downloadGeneration.get() != gen) throw UpdateFailure(UpdateErrorCode.CANCELLED)
+                if (written <= 0L) {
+                    throw UpdateFailure(UpdateErrorCode.DOWNLOAD_FAILED, "empty")
+                }
+                if (release.apkSize > 0 && stagingFile.length() != release.apkSize) {
                     throw UpdateFailure(UpdateErrorCode.DOWNLOAD_FAILED, "incomplete")
                 }
                 val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
@@ -464,18 +516,21 @@ class AppUpdater(
                 }
             }
 
-            // Inspect APK archive metadata + version + signing cert BEFORE renaming to finalFile!
-            verifyArchiveIdentity(partFile, release.version)
+            // Inspect APK archive metadata + strict versionCode/versionName + fail-closed signing cert BEFORE committing finalFile.
+            verifyArchiveIdentity(stagingFile, release.version)
 
+            if (downloadGeneration.get() != gen) throw UpdateFailure(UpdateErrorCode.CANCELLED)
             if (finalFile.exists()) finalFile.delete()
-            if (!partFile.renameTo(finalFile)) {
-                partFile.copyTo(finalFile, overwrite = true)
-                partFile.delete()
+            if (!stagingFile.renameTo(finalFile)) {
+                stagingFile.copyTo(finalFile, overwrite = true)
+                stagingFile.delete()
             }
             finalFile
         } catch (e: Exception) {
-            if (partFile.exists()) partFile.delete()
+            if (stagingFile.exists()) stagingFile.delete()
             throw e
+        } finally {
+            activeCall.compareAndSet(call, null)
         }
     }
 
@@ -486,19 +541,36 @@ class AppUpdater(
             throw UpdateFailure(UpdateErrorCode.PACKAGE_MISMATCH, archive.packageName)
         }
         val installedCode = apkVerifier.installedVersionCode()
-        if (installedCode > 0L && archive.versionCode < installedCode) {
-            throw UpdateFailure(UpdateErrorCode.DOWNGRADE_REJECTED, "${archive.versionCode}<$installedCode")
+        if (installedCode > 0L && archive.versionCode <= installedCode) {
+            throw UpdateFailure(UpdateErrorCode.DOWNGRADE_REJECTED, "${archive.versionCode}<=$installedCode")
         }
-        if (installedCode > 0L && archive.versionCode == installedCode && !isNewer(expectedVersion, appVersionName)) {
+        if (archive.versionName.isBlank() || !isNewer(archive.versionName, appVersionName)) {
+            throw UpdateFailure(UpdateErrorCode.DOWNGRADE_REJECTED, archive.versionName)
+        }
+        if (expectedVersion.isNotBlank() && !isNewer(expectedVersion, appVersionName)) {
             throw UpdateFailure(UpdateErrorCode.DOWNGRADE_REJECTED, expectedVersion)
         }
         if (archive.signingCertSha256.isEmpty()) {
             throw UpdateFailure(UpdateErrorCode.SIGNATURE_MISSING)
         }
+        // Fail closed: if installed signing certs cannot be read, reject instead of silently bypassing verification.
         val installedCerts = apkVerifier.installedSigningCertSha256()
-        if (installedCerts.isNotEmpty() && archive.signingCertSha256 != installedCerts) {
+        if (installedCerts.isEmpty() || archive.signingCertSha256 != installedCerts) {
             throw UpdateFailure(UpdateErrorCode.SIGNATURE_MISMATCH)
         }
+    }
+
+    private fun sha256OfFile(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                digest.update(buf, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun pickBestApkAsset(
@@ -510,6 +582,15 @@ class AppUpdater(
         isReleasePrerelease: Boolean,
     ): AppRelease? {
         val candidates = ArrayList<Pair<Int, AppRelease>>()
+        var sumsFetched = false
+        var cachedSumsText: String? = null
+        fun cachedShaFor(targetName: String): String? {
+            if (!sumsFetched) {
+                sumsFetched = true
+                cachedSumsText = fetchSha256SumsText(assets, allowedRepo)
+            }
+            return cachedSumsText?.let { parseSha256Sums(it, targetName) }
+        }
         for (a in assets) {
             val obj = a as? JsonObject ?: continue
             val name = obj["name"]?.jsonPrimitive?.contentOrNull ?: continue
@@ -527,7 +608,7 @@ class AppUpdater(
                 ?.removePrefix("sha256:")
                 ?.lowercase()
                 ?.takeIf(::isValidSha256)
-                ?: fetchSha256FromSums(assets, name, allowedRepo)
+                ?: cachedShaFor(name)
             candidates += abiScore to AppRelease(
                 tag = tag,
                 version = version,
@@ -544,7 +625,7 @@ class AppUpdater(
         return candidates.maxByOrNull { it.first }?.second
     }
 
-    private fun fetchSha256FromSums(assets: JsonArray, targetName: String, allowedRepo: String): String? {
+    private fun fetchSha256SumsText(assets: JsonArray, allowedRepo: String): String? {
         val sumsUrl = assets.firstNotNullOfOrNull { a ->
             val o = a as? JsonObject ?: return@firstNotNullOfOrNull null
             val n = o["name"]?.jsonPrimitive?.contentOrNull
@@ -552,8 +633,7 @@ class AppUpdater(
             if (n != null && n.equals("SHA256SUMS.txt", ignoreCase = true) && u != null && isHttpsGitHubAssetUrl(u, allowedRepo)) u else null
         } ?: return null
         val (code, text) = runCatching { http.getTextOrNull(sumsUrl) }.getOrNull() ?: return null
-        if (code !in 200..299) return null
-        return parseSha256Sums(text, targetName)
+        return if (code in 200..299) text else null
     }
 
     private fun classifyNetworkError(e: Throwable): UpdateErrorCode =
@@ -634,9 +714,14 @@ class AppUpdater(
                 }
         }
 
+        private val APK_VERSION_REGEX = Regex(
+            """(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc|pre|dev|nightly|snapshot)[A-Za-z0-9.]*)?)""",
+            RegexOption.IGNORE_CASE,
+        )
+
         fun extractApkVersion(fileName: String): String? {
             val stem = fileName.removeSuffix(".apk").removeSuffix(".APK")
-            return Regex("""(\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?)""").find(stem)?.groupValues?.getOrNull(1)
+            return APK_VERSION_REGEX.find(stem)?.groupValues?.getOrNull(1)
         }
 
         fun isPrereleaseVersion(version: String): Boolean {

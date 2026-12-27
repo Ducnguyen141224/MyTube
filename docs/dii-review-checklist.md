@@ -3,7 +3,14 @@
 Trạng thái xử lý và bằng chứng kiểm chứng cho toàn bộ các mục rà soát độc lập (`W01–W19`, `A01–A25`, `R01–R08`, `U01`).
 
 - **Quy ước trạng thái:** `FIXED` (đã sửa & có test/bằng chứng), `PARTIAL` (đã sửa một phần hoặc còn giới hạn phần cứng/cấu hình), `OPEN` (chưa đóng), `NOT REPRODUCED` (không tái hiện được / hợp lệ theo tài liệu gốc).
-- **Tổng kết kiểm chứng độc lập (`#62`):** **PASS — 0 lỗi CRITICAL/HIGH mở**. **104/104** kiểm thử tự động offline (`68` Android TV + `19` webOS service + `17` webOS app), `shared/i18n/check-parity.mjs` **1.240/1.240** khóa (0 cảnh báo).
+- **Tổng kết kiểm chứng độc lập (`#62`, cập nhật v1.0.1 `#85`):** **PASS — 0 lỗi CRITICAL/HIGH mở**. **116/116** kiểm thử tự động offline (`76` Android TV + `21` webOS service + `19` webOS app), `shared/i18n/check-parity.mjs` **1.260/1.260** khóa (0 cảnh báo).
+
+---
+
+## 0. Bản vá v1.0.1 (Kiểm chứng độc lập `#85`)
+
+- **Android TV:** `versionCode=2`, `versionName=1.0.1` — `app-tv-debug.apk` (`32,898,513 B` / `31.37 MB`, SHA-256 `22EAE037F3CE063A34C5F3044FF48EE71CDD9873850EC577D6B2A996F4EE320A`), `app-tv-release-unsigned.apk` (`9,623,864 B` / `9.18 MB`, SHA-256 `D273C597175529AD565C6C45B46A94689815A5A35875C1A92114625B0ED28C39`); `:core:test` **38/38**, `:core-android:testDebugUnitTest` **10/10** (lint **0 errors, 4 warnings**), `:app-tv:testDebugUnitTest` **28/28** (lint **0 errors, 22 warnings, 1 hint**).
+- **LG webOS:** `com.mytube.tv_1.0.1_all.ipk` (`596,824 B` / `0.57 MB`, SHA-256 `96DEC67453EFCF5B7A9B672B2B085EE34253D007FBADAEF6AFCEF200A5E08ECE`, `ares-package 3.2.6`, chứa đầy đủ `LICENSE`, `SOURCE.txt`, `THIRD_PARTY_NOTICES.md`); `webos/service` **21/21** (`check-node12.mjs` PASS, `+8.01 MB` net RSS), `webos/app` **19/19** (`chrome87`).
 
 ---
 

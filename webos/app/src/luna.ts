@@ -1,4 +1,5 @@
 import type {
+  AccountHistoryResponse,
   AccountProfile,
   AppSettings,
   ChannelSummary,
@@ -13,10 +14,12 @@ import type {
   SearchResponse,
   SponsorCategory,
   SponsorSegment,
+  SubscriptionsResponse,
   VideoDetails,
   VideoItem,
 } from './types';
 import { SPONSOR_CATEGORIES } from './types';
+import { getAppVersion } from './lib/version';
 import {
   MOCK_ACCOUNT,
   MOCK_CHANNELS,
@@ -207,6 +210,12 @@ function mapVideo(raw: Record<string, unknown>): VideoItem {
     isMembersOnly: Boolean(raw.isMembersOnly),
     isWatched: Boolean(raw.isWatched),
     resumeSec: typeof raw.resumeSec === 'number' ? raw.resumeSec : undefined,
+    resumePercent:
+      typeof raw.resumePercent === 'number'
+        ? raw.resumePercent
+        : typeof raw.percentWatched === 'number'
+          ? raw.percentWatched
+          : undefined,
   };
 }
 
@@ -336,16 +345,17 @@ class MyTubeClient {
   }
 
   async ping(): Promise<{ ok: boolean; version: string; rssMb: number; mode: string }> {
+    const fallbackVer = getAppVersion();
     return this.callOrFallback(
       'ping',
       {},
       (r) => ({
         ok: Boolean(r.ok ?? true),
-        version: asStr(r.version, '1.0.0'),
+        version: asStr(r.version, fallbackVer),
         rssMb: asNum(r.rssMb, 0),
         mode: asStr(r.mode, this.mode),
       }),
-      () => ({ ok: true, version: '1.0.0', rssMb: 24.5, mode: 'mock' })
+      () => ({ ok: true, version: fallbackVer, rssMb: 24.5, mode: 'mock' })
     );
   }
 
@@ -378,25 +388,50 @@ class MyTubeClient {
         continuation: opts?.continuation,
       },
       (res) => {
-        const items = asArray(res.items);
-        const videos = items
-          .filter((it) => !it.kind || it.kind === 'video')
-          .map(mapVideo)
-          .filter((v) => v.id);
-        const shorts = videos.filter((v) => v.isShort);
-        const regular = videos.filter((v) => !v.isShort);
+        const rawShelves = asArray(res.shelves);
         const shelves: HomeResponse['shelves'] = [];
-        if (regular.length) {
-          shelves.push({ id: 'home_main', title: '', kind: 'videos', items: regular.slice(0, 12) });
+
+        if (rawShelves.length > 0) {
+          for (let i = 0; i < rawShelves.length; i += 1) {
+            const sh = rawShelves[i];
+            const videos = asArray(sh.items)
+              .filter((it) => !it.kind || it.kind === 'video')
+              .map(mapVideo)
+              .filter((v) => v.id);
+            if (!videos.length) continue;
+            const kindRaw = asStr(sh.kind, videos.every((v) => v.isShort) ? 'shorts' : 'videos');
+            const kind: HomeResponse['shelves'][number]['kind'] =
+              kindRaw === 'shorts' || kindRaw === 'live' ? kindRaw : 'videos';
+            shelves.push({
+              id: asStr(sh.id, `shelf_${i}`),
+              title: asStr(sh.title),
+              kind,
+              items: videos,
+            });
+          }
         }
-        if (shorts.length) {
-          shelves.push({ id: 'home_shorts', title: 'Shorts', kind: 'shorts', items: shorts });
+
+        if (shelves.length === 0) {
+          const items = asArray(res.items);
+          const videos = items
+            .filter((it) => !it.kind || it.kind === 'video')
+            .map(mapVideo)
+            .filter((v) => v.id);
+          const shorts = videos.filter((v) => v.isShort);
+          const regular = videos.filter((v) => !v.isShort);
+          if (regular.length) {
+            shelves.push({ id: 'home_main', title: '', kind: 'videos', items: regular.slice(0, 12) });
+          }
+          if (shorts.length) {
+            shelves.push({ id: 'home_shorts', title: 'Shorts', kind: 'shorts', items: shorts });
+          }
+          if (regular.length > 12) {
+            shelves.push({ id: 'home_more', title: '', kind: 'videos', items: regular.slice(12) });
+          }
         }
-        if (regular.length > 12) {
-          shelves.push({ id: 'home_more', title: '', kind: 'videos', items: regular.slice(12) });
-        }
+
         const chips = asArray(res.chips).map((c, idx) => ({
-          id: asStr(c.params ?? c.token, String(idx)),
+          id: asStr(c.params ?? c.token ?? c.id, String(idx)),
           label: asStr(c.title ?? c.label),
         }));
         return {
@@ -905,21 +940,94 @@ class MyTubeClient {
     }
   }
 
-  async subscriptions(): Promise<{ channels: ChannelSummary[]; videos: VideoItem[] }> {
+  async subscriptions(opts?: {
+    refresh?: boolean;
+    continuation?: string;
+    channelFilter?: string[];
+  }): Promise<SubscriptionsResponse> {
     if (this.isMock()) {
       return {
         channels: MOCK_CHANNELS.filter((c) => c.isSubscribed),
         videos: MOCK_VIDEOS,
+        source: 'mock',
       };
     }
     const [listRes, feedRes] = await Promise.all([
       rawCall('subscriptionsList', {}),
-      rawCall('subscriptionsFeed', {}).catch(() => ({ videos: [] } as LunaResponse)),
+      rawCall('subscriptionsFeed', {
+        refresh: Boolean(opts?.refresh),
+        continuation: opts?.continuation,
+        channelFilter: opts?.channelFilter,
+      }).catch(() => ({ videos: [] } as LunaResponse)),
     ]);
     return {
-      channels: asArray(listRes.subscriptions).map(mapChannel),
+      channels: asArray(listRes.subscriptions).map(mapChannel).filter((c) => c.id),
       videos: asArray(feedRes.videos).map(mapVideo).filter((v) => v.id),
+      continuation: typeof feedRes.continuation === 'string' ? feedRes.continuation : undefined,
+      source:
+        feedRes.source === 'account' || feedRes.source === 'rss' || feedRes.source === 'cache'
+          ? feedRes.source
+          : feedRes.source === 'local'
+            ? 'cache'
+            : undefined,
     };
+  }
+
+  async accountHistory(opts?: {
+    continuation?: string;
+    limit?: number;
+  }): Promise<AccountHistoryResponse> {
+    if (this.isMock()) {
+      return {
+        signedIn: false,
+        entries: [],
+      };
+    }
+    const res = await rawCall('accountHistory', {
+      continuation: opts?.continuation,
+      limit: opts?.limit ?? 40,
+    });
+    const entries = asArray(res.entries)
+      .map((entry) => {
+        const nested =
+          entry.video && typeof entry.video === 'object'
+            ? (entry.video as Record<string, unknown>)
+            : entry;
+        const mapped = mapVideo(nested);
+        if (typeof entry.progress === 'number' && entry.progress > 0) {
+          mapped.resumeSec = entry.progress;
+        }
+        if (typeof entry.duration === 'number' && entry.duration > 0 && !mapped.durationSec) {
+          mapped.durationSec = entry.duration;
+        }
+        if (typeof entry.resumePercent === 'number' && entry.resumePercent > 0) {
+          mapped.resumePercent = entry.resumePercent;
+        }
+        return mapped;
+      })
+      .filter((v) => v.id);
+    return {
+      signedIn: Boolean(res.signedIn),
+      entries,
+      continuation: typeof res.continuation === 'string' ? res.continuation : undefined,
+    };
+  }
+
+  async accountPlaylists(): Promise<PlaylistSummary[]> {
+    if (this.isMock()) {
+      return [];
+    }
+    try {
+      const res = await rawCall('accountPlaylists', {});
+      return asArray(res.playlists).map(mapPlaylist).filter((p) => p.id);
+    } catch {
+      return [];
+    }
+  }
+
+  async historyRemove(opts: { videoId?: string; clearAll?: boolean }): Promise<void> {
+    if (this.isMock()) return;
+    await rawCall('historyRemove', opts);
   }
 
   async toggleSubscribe(channelId: string, name: string, subscribed: boolean): Promise<void> {

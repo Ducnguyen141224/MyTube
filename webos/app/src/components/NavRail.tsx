@@ -4,6 +4,7 @@ import { Focusable } from './Focusable';
 import {
   IconAccount,
   IconCast,
+  IconHistory,
   IconHome,
   IconIncognito,
   IconLibrary,
@@ -21,6 +22,7 @@ interface NavRailProps {
   activeScreen: ScreenName;
   account: AccountProfile;
   incognito: boolean;
+  hasUpdate?: boolean;
   onSelect: (screen: ScreenName) => void;
   onExpand: () => void;
   onCollapse: () => void;
@@ -32,6 +34,7 @@ const MAIN_ITEMS: { screen: ScreenName; labelKey: string; icon: React.ReactNode 
   { screen: 'subscriptions', labelKey: 'Subscriptions', icon: <IconSubs size={22} /> },
   { screen: 'shorts', labelKey: 'Shorts', icon: <IconShorts size={22} /> },
   { screen: 'music', labelKey: 'Music', icon: <IconMusic size={22} /> },
+  { screen: 'history', labelKey: 'Watched videos', icon: <IconHistory size={22} /> },
   { screen: 'library', labelKey: 'Library', icon: <IconLibrary size={22} /> },
 ];
 
@@ -40,6 +43,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   activeScreen,
   account,
   incognito,
+  hasUpdate = false,
   onSelect,
   onExpand,
   onCollapse,
@@ -127,8 +131,9 @@ export const NavRail: React.FC<NavRailProps> = ({
           onFocusItem={onExpand}
           onClick={() => onSelect('settings')}
         >
-          <span className="rail-item-icon">
+          <span className="rail-item-icon" style={{ position: 'relative' }}>
             <IconSettings size={22} />
+            {hasUpdate && <span className="rail-badge-dot" aria-label={t('Update available')} />}
           </span>
           <span className="rail-item-label">{t('Settings')}</span>
         </Focusable>

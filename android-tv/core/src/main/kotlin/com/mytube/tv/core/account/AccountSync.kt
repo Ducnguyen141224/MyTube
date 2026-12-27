@@ -16,6 +16,8 @@ interface AccountLibrarySink {
     suspend fun upsertSubscription(channel: ChannelItem)
     suspend fun importHistory(videos: List<VideoItem>): Int
     suspend fun importSearches(queries: List<String>): Int
+    /** Stores fetched account subscription videos into local feed cache so UI populates immediately. */
+    suspend fun importFeedVideos(videos: List<VideoItem>): Int = 0
 }
 
 data class SyncResult(
@@ -54,6 +56,11 @@ class AccountSync(
                 val subs = runCatching {
                     account.subscribedChannels().onEach { sink.upsertSubscription(it) }.size
                 }.onFailure { errors += "Subscriptions: ${it.message ?: "failed"}" }.getOrDefault(0)
+
+                runCatching {
+                    val subVideos = account.subscriptionsFeed().items
+                    if (subVideos.isNotEmpty()) sink.importFeedVideos(subVideos)
+                }.onFailure { errors += "SubscriptionsFeed: ${it.message ?: "failed"}" }
 
                 val history = runCatching {
                     sink.importHistory(account.watchHistory())

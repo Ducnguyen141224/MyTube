@@ -36,6 +36,7 @@
     <string name="mt_accessibility_84b3d09f" formatted="false">Accessibility</string>
     <string name="mt_account_59f8a2fc" formatted="false">Account</string>
     <string name="mt_account_connected_ad9bf5db" formatted="false">Account connected</string>
+    <string name="mt_account_history_4b29a6d4" formatted="false">Account history</string>
     <string name="mt_action_0a77a91f" formatted="false">Action</string>
     <string name="mt_ad_free_youtube_for_tv_c03ec873" formatted="false">Ad-free YouTube for TV</string>
     <string name="mt_add_a_keyword_and_press_enter_147763ac" formatted="false">Add a keyword and press Enter</string>
@@ -208,6 +209,7 @@
     <string name="mt_connected_as_0_what_you_watch_now_shows__d26e3727" formatted="false">Connected as {0}. What you watch now shows in your YouTube history.</string>
     <string name="mt_connection_speed_d69ff186" formatted="false">Connection speed</string>
     <string name="mt_content_filters_420d3469" formatted="false">Content filters</string>
+    <string name="mt_continue_watching_f7214299" formatted="false">Continue watching</string>
     <string name="mt_controls_shade_3c53f8fa" formatted="false">Controls shade</string>
     <string name="mt_cool_706a76dc" formatted="false">Cool</string>
     <string name="mt_copied_to_clipboard_bd385078" formatted="false">Copied to clipboard</string>
@@ -542,11 +544,14 @@
     <string name="mt_live_chat_is_read_only_3ed88ca0" formatted="false">Live chat is read-only</string>
     <string name="mt_live_viewers_0_a7c1bbb8" formatted="false">Live viewers: {0}</string>
     <string name="mt_load_more_2b7b053e" formatted="false">Load more</string>
+    <string name="mt_load_more_shelves_3d03a11a" formatted="false">Load more shelves</string>
     <string name="mt_load_older_videos_987e0fc9" formatted="false">Load older videos</string>
     <string name="mt_loading_chat_98798787" formatted="false">Loading chat…</string>
+    <string name="mt_loading_subscriptions_74535de9" formatted="false">Loading subscriptions…</string>
     <string name="mt_loading_your_youtube_playlists_1e8d0ece" formatted="false">Loading your YouTube playlists…</string>
     <string name="mt_loading_your_stats_3d41f5e9" formatted="false">Loading your stats…</string>
     <string name="mt_loading_2e7e4ae3" formatted="false">Loading…</string>
+    <string name="mt_local_playlists_693e5fdf" formatted="false">Local playlists</string>
     <string name="mt_local_private_5aa6b63f" formatted="false">Local, private</string>
     <string name="mt_longest_6100f455" formatted="false">Longest</string>
     <string name="mt_looking_for_comments_with_timestamps_0_c_91d7c620" formatted="false">Looking for comments with timestamps… ({0} checked)</string>
@@ -580,6 +585,7 @@
     <string name="mt_miniplayer_a89a1cd3" formatted="false">Miniplayer</string>
     <string name="mt_mongolian_9d0c281f" formatted="false">Mongolian</string>
     <string name="mt_monospace_ea8c5a04" formatted="false">Monospace</string>
+    <string name="mt_more_recommendations_9f709898" formatted="false">More recommendations</string>
     <string name="mt_most_replayed_graph_d696cbcc" formatted="false">Most replayed graph</string>
     <string name="mt_move_down_2b87faa8" formatted="false">Move down</string>
     <string name="mt_move_to_the_next_short_when_one_ends_d8033b3b" formatted="false">Move to the next Short when one ends</string>
@@ -605,8 +611,10 @@
     <string name="mt_network_6974ad65" formatted="false">Network</string>
     <string name="mt_new_sponsorblock_id_created_5827480d" formatted="false">New SponsorBlock ID created</string>
     <string name="mt_new_zealand_23dc5780" formatted="false">New Zealand</string>
+    <string name="mt_new_from_subscriptions_199a34bd" formatted="false">New from subscriptions</string>
     <string name="mt_new_playlist_3b45bd85" formatted="false">New playlist</string>
     <string name="mt_new_profile_ccc5c18c" formatted="false">New profile</string>
+    <string name="mt_new_update_available_v_0_195adce7" formatted="false">New update available: v{0}</string>
     <string name="mt_new_version_53af745d" formatted="false">New version</string>
     <string name="mt_newpipeextractor_fallback_7ee8c7cf" formatted="false">NewPipeExtractor fallback</string>
     <string name="mt_newest_324b6d0b" formatted="false">Newest</string>
@@ -616,6 +624,7 @@
     <string name="mt_next_frame_1d59a505" formatted="false">Next frame</string>
     <string name="mt_nigeria_d1d1ca2c" formatted="false">Nigeria</string>
     <string name="mt_no_shorts_found_2cb9bcb5" formatted="false">No Shorts found</string>
+    <string name="mt_no_account_watch_history_found_ee2f81a6" formatted="false">No account watch history found</string>
     <string name="mt_no_blocked_channels_6a70ecee" formatted="false">No blocked channels</string>
     <string name="mt_no_captions_available_996f218a" formatted="false">No captions available</string>
     <string name="mt_no_chapters_available_ef86799f" formatted="false">No chapters available</string>
@@ -781,11 +790,13 @@
     <string name="mt_recent_searches_e8d581b2" formatted="false">Recent searches</string>
     <string name="mt_recent_uploads_8e9a2874" formatted="false">Recent uploads</string>
     <string name="mt_recently_uploaded_a126b87b" formatted="false">Recently uploaded</string>
+    <string name="mt_recommended_7865024c" formatted="false">Recommended</string>
     <string name="mt_reconnecting_to_mytube_service_717d3da4" formatted="false">Reconnecting to MyTube service…</string>
     <string name="mt_red_a37f187c" formatted="false">Red</string>
     <string name="mt_red_skip_vote_sponsor_bc19494a" formatted="false">Red: Skip / vote sponsor</string>
     <string name="mt_reduces_buffer_and_image_cache_size_for__fcf25748" formatted="false">Reduces buffer and image cache size for 1–2 GB TV boxes and older TVs</string>
     <string name="mt_refresh_0815aad4" formatted="false">Refresh</string>
+    <string name="mt_refreshing_history_d3b758ee" formatted="false">Refreshing history…</string>
     <string name="mt_refreshing_0_1_977d2a04" formatted="false">Refreshing {0}/{1}…</string>
     <string name="mt_refreshing_df2738c6" formatted="false">Refreshing…</string>
     <string name="mt_region_492e789d" formatted="false">Region</string>
@@ -910,6 +921,7 @@
     <string name="mt_shuffle_92e2b8ee" formatted="false">Shuffle</string>
     <string name="mt_sideloaded_apk_update_dd6b415e" formatted="false">Sideloaded APK update</string>
     <string name="mt_sign_in_744be623" formatted="false">Sign in</string>
+    <string name="mt_sign_in_now_664ffcdb" formatted="false">Sign in now</string>
     <string name="mt_sign_in_required_for_this_video_7db9de0a" formatted="false">Sign in required for this video</string>
     <string name="mt_sign_in_through_your_browser_so_videos_y_3178ba0d" formatted="false">Sign in through your browser so videos you watch here show in your YouTube history and resume on your phone</string>
     <string name="mt_sign_in_to_youtube_4f5d9749" formatted="false">Sign in to YouTube</string>
@@ -918,6 +930,8 @@
     <string name="mt_sign_in_to_chat_ac4493de" formatted="false">Sign in to chat</string>
     <string name="mt_sign_in_to_see_your_youtube_watch_histor_d67c03d0" formatted="false">Sign in to see your YouTube watch history</string>
     <string name="mt_sign_in_to_unlock_your_personal_feed_sub_34da4e7c" formatted="false">Sign in to unlock your personal feed, subscriptions, playlists, and watch history</string>
+    <string name="mt_sign_in_to_view_your_youtube_account_wat_1ef0dbdd" formatted="false">Sign in to view your YouTube account watch history</string>
+    <string name="mt_sign_in_to_view_your_youtube_subscriptio_ca1c4e97" formatted="false">Sign in to view your YouTube subscriptions</string>
     <string name="mt_sign_out_8b4f3c70" formatted="false">Sign out</string>
     <string name="mt_signed_in_as_0_f0a54d3e" formatted="false">Signed in as {0}</string>
     <string name="mt_signed_out_74367a61" formatted="false">Signed out</string>
@@ -972,6 +986,7 @@
     <string name="mt_strong_0dad409a" formatted="false">Strong</string>
     <string name="mt_subscribe_006ab0a3" formatted="false">Subscribe</string>
     <string name="mt_subscribed_6ef44945" formatted="false">Subscribed</string>
+    <string name="mt_subscribed_channels_46f54c37" formatted="false">Subscribed channels</string>
     <string name="mt_subscribed_to_0_c4e7e6d0" formatted="false">Subscribed to {0}</string>
     <string name="mt_subscriptions_aa1d9745" formatted="false">Subscriptions</string>
     <string name="mt_subscriptions_0_4871f720" formatted="false">Subscriptions ({0})</string>
@@ -989,6 +1004,7 @@
     <string name="mt_switch_account_234242a6" formatted="false">Switch account</string>
     <string name="mt_switches_highlights_progress_and_the_see_055a5482" formatted="false">Switches, highlights, progress and the seek bar</string>
     <string name="mt_switzerland_9bcbf122" formatted="false">Switzerland</string>
+    <string name="mt_sync_from_account_71744c81" formatted="false">Sync from account</string>
     <string name="mt_sync_subscriptions_f26ce450" formatted="false">Sync subscriptions</string>
     <string name="mt_system_8f3184bc" formatted="false">System</string>
     <string name="mt_taiwan_f1623299" formatted="false">Taiwan</string>
@@ -1072,6 +1088,7 @@
     <string name="mt_up_to_480p_c6e1a687" formatted="false">Up to 480p</string>
     <string name="mt_up_to_720p_2ed8ce02" formatted="false">Up to 720p</string>
     <string name="mt_update_6e230e94" formatted="false">Update</string>
+    <string name="mt_update_available_676409df" formatted="false">Update available</string>
     <string name="mt_update_available_0_0ee2ff51" formatted="false">Update available: {0}</string>
     <string name="mt_update_failed_0_668bd60f" formatted="false">Update failed: {0}</string>
     <string name="mt_update_file_is_unsigned_or_unreadable_re_7db573fd" formatted="false">Update file is unsigned or unreadable — rejected</string>
@@ -1113,6 +1130,7 @@
     <string name="mt_vietnamese_1a8c6dba" formatted="false">Vietnamese</string>
     <string name="mt_view_all_4a4ffecb" formatted="false">View all</string>
     <string name="mt_view_count_8f5afda7" formatted="false">View count</string>
+    <string name="mt_view_details_136a35ae" formatted="false">View details</string>
     <string name="mt_view_full_playlist_529d7261" formatted="false">View full playlist</string>
     <string name="mt_voice_search_b8f12443" formatted="false">Voice search</string>
     <string name="mt_voice_search_is_unavailable_on_this_devi_b9a7852e" formatted="false">Voice search is unavailable on this device</string>
@@ -1134,6 +1152,7 @@
     <string name="mt_watch_now_fcee1800" formatted="false">Watch now</string>
     <string name="mt_watched_93db9e49" formatted="false">Watched</string>
     <string name="mt_watched_hidden_6a9d7b9b" formatted="false">Watched hidden</string>
+    <string name="mt_watched_videos_0293db3f" formatted="false">Watched videos</string>
     <string name="mt_when_disabled_neither_local_nor_remote_w_38d055c3" formatted="false">When disabled, neither local nor remote watch history is recorded</string>
     <string name="mt_which_youtube_app_mytube_presents_itself_c1197495" formatted="false">Which YouTube app MyTube presents itself as to get video streams. Try another one if videos stop playing or fail to load.</string>
     <string name="mt_white_6ceb2d06" formatted="false">White</string>
@@ -1157,6 +1176,7 @@
     <string name="mt_youtube_is_rate_limiting_requests_try_ag_8838b46a" formatted="false">YouTube is rate limiting requests. Try again in a minute.</string>
     <string name="mt_youtube_isn_t_translating_captions_right_2a10cfc3" formatted="false">YouTube isn\'t translating captions right now, so these are the original ones</string>
     <string name="mt_youtube_language_102c6048" formatted="false">YouTube language</string>
+    <string name="mt_youtube_playlists_6819106d" formatted="false">YouTube playlists</string>
     <string name="mt_youtube_rejected_the_request_http_0_4a918763" formatted="false">YouTube rejected the request (HTTP {0}).</string>
     <string name="mt_youtube_requested_verification_again_whe_d25f3280" formatted="false">YouTube requested verification again when opening this video with your account.</string>
     <string name="mt_youtube_requested_verification_before_pr_36af8774" formatted="false">YouTube requested verification before providing a video stream.</string>

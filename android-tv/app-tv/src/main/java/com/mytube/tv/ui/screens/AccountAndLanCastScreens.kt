@@ -129,7 +129,7 @@ fun AccountScreen(
         val dc = deviceCode
         when {
             info != null -> {
-                TvAvatar(info.avatar, 96.dp)
+                TvAvatar(url = info.avatar, size = 96.dp, name = info.name)
                 Spacer(Modifier.height(16.dp))
                 Text(info.name, color = colors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 if (!info.handle.isNullOrBlank()) {

@@ -81,6 +81,7 @@ fun ChannelScreen(
     val strings = LocalTvStrings.current
     val scope = rememberCoroutineScope()
     val subscribed by app.core.db.subscriptions().isSubscribed(channelUrl).collectAsState(initial = false)
+    val avatarTick by app.core.avatarCache.updates.collectAsState()
 
     var details by remember(channelUrl) { mutableStateOf<ChannelDetails?>(null) }
     var selectedTab by remember(channelUrl) { mutableIntStateOf(0) }
@@ -169,7 +170,7 @@ fun ChannelScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                TvAvatar(d?.avatar, 72.dp)
+                TvAvatar(url = d?.avatar, size = 72.dp, name = d?.name?.ifBlank { initialName } ?: initialName)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -277,8 +278,13 @@ fun ChannelScreen(
             else -> {
                 val allItems = d?.items?.ifEmpty { d.shelves.flatMap { it.items } }.orEmpty()
                 val videos = allItems.filterIsInstance<VideoItem>()
+                LaunchedEffect(videos) {
+                    if (videos.isNotEmpty()) {
+                        app.core.avatarCache.prefetch(scope, videos, maxLookups = 16)
+                    }
+                }
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 276.dp),
+                    columns = GridCells.Adaptive(minSize = 248.dp),
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     contentPadding = PaddingValues(bottom = 32.dp),
@@ -289,7 +295,13 @@ fun ChannelScreen(
                             is VideoItem -> if (item.isShort) {
                                 TvShortCard(item.toCardUi(strings), width = 186.dp, onClick = { onOpenShort(item, videos) })
                             } else {
-                                TvVideoShelfCard(item.toCardUi(strings), width = 286.dp, onClick = { onPlayVideo(item, videos) })
+                                val resolvedAvatar = item.channelAvatar
+                                    ?: d?.avatar
+                                    ?: remember(item.id, avatarTick) {
+                                        app.core.avatarCache.get(item.channelId, item.channelName, item.channelUrl)
+                                    }
+                                val resolved = item.copy(channelAvatar = resolvedAvatar)
+                                TvVideoShelfCard(resolved.toCardUi(strings), width = 252.dp, onClick = { onPlayVideo(resolved, videos) })
                             }
                             is ChannelItem -> TvChannelCard(item.toCardUi(strings), onClick = { onOpenChannel(item.url, item.name) })
                             is PlaylistItem -> TvPlaylistCard(item.toCardUi(strings), onClick = { onOpenPlaylist(item.url, item.name) })
