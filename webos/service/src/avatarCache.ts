@@ -115,6 +115,7 @@ class ChannelAvatarCache {
     if (this.isMissed(missKey)) return undefined;
     const pending = this.inflight.get(missKey);
     if (pending) return pending;
+    if (this.inflight.size >= MAX_CONCURRENCY) return undefined;
 
     const p = innertube
       .channelAvatar(channelId)
@@ -148,6 +149,7 @@ class ChannelAvatarCache {
       return av ? this.getCached(undefined, name) : {};
     }
 
+    if (this.inflight.size >= MAX_CONCURRENCY) return {};
     const p = innertube
       .channelByName(name)
       .then((res) => {
@@ -174,7 +176,7 @@ class ChannelAvatarCache {
 
   async fillVideoItems(
     videos: VideoItem[],
-    opts: { maxLookups?: number; lookupByIdFn?: (id: string) => Promise<string | undefined> } = {},
+    opts: { maxLookups?: number; waitMs?: number; lookupByIdFn?: (id: string) => Promise<string | undefined> } = {},
   ): Promise<VideoItem[]> {
     if (videos.length === 0) return videos;
     this.seedFromSubscriptions();
@@ -237,7 +239,20 @@ class ChannelAvatarCache {
           })(),
         );
       }
-      await Promise.all(workers);
+      const done = Promise.all(workers);
+      if (opts.waitMs === undefined) {
+        await done;
+      } else {
+        // Late answers still warm the cache, without holding up the feed.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([done, new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, opts.waitMs);
+          })]);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
     }
 
     return videos.map((v) => {
@@ -252,7 +267,7 @@ class ChannelAvatarCache {
     });
   }
 
-  async fillFeedItems(items: FeedItem[], opts?: { maxLookups?: number }): Promise<FeedItem[]> {
+  async fillFeedItems(items: FeedItem[], opts?: { maxLookups?: number; waitMs?: number }): Promise<FeedItem[]> {
     if (items.length === 0) return items;
     const videos: VideoItem[] = [];
     for (let i = 0; i < items.length; i++) {

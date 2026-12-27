@@ -20,6 +20,9 @@ import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +60,8 @@ fun TvSearchKeyboard(
     onSearch: () -> Unit,
     onVoice: () -> Unit,
     modifier: Modifier = Modifier,
+    entryFocus: FocusRequester? = null,
+    leftFocus: FocusRequester? = null,
 ) {
     val colors = MyTubeTheme.colors
     Column(
@@ -81,9 +86,17 @@ fun TvSearchKeyboard(
         }
         KEYBOARD_ROWS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                row.forEach { ch ->
+                row.forEachIndexed { index, ch ->
+                    val entryModifier = if (ch == "a" && entryFocus != null) {
+                        Modifier.focusRequester(entryFocus)
+                    } else Modifier
+                    val edgeModifier = if (index == 0 && leftFocus != null) {
+                        Modifier.focusProperties { left = leftFocus }
+                    } else Modifier
                     Box(
                         modifier = Modifier
+                            .then(entryModifier)
+                            .then(edgeModifier)
                             .width(41.dp)
                             .height(36.dp)
                             .tvFocusablePill(

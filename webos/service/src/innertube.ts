@@ -889,7 +889,7 @@ export async function explore(channelId: string): Promise<Page> {
   return collectItems(r);
 }
 
-export async function accountHome(continuation?: string): Promise<{
+export async function accountHome(continuation?: string, params?: string): Promise<{
   items: FeedItem[];
   shelves: ShelfItem[];
   continuation?: string;
@@ -897,7 +897,7 @@ export async function accountHome(continuation?: string): Promise<{
 }> {
   const r = continuation
     ? await auth.tvCall('browse', { continuation })
-    : await auth.tvCall('browse', { browseId: 'FEwhat_to_watch' });
+    : await auth.tvCall('browse', { browseId: 'FEwhat_to_watch', params });
   const page = collectItems(r);
   const shelves = parseShelves(r);
   return { ...page, shelves, chips: parseChips(r) };

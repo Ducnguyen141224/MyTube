@@ -242,15 +242,18 @@ export class SpatialFocusManager {
     this.elements.set(id, { el, scope });
     el.dataset.focusId = id;
     el.dataset.focusScope = scope;
+    // React may re-register a mounted button without moving DOM focus.
+    if (!this.focusedId && el === document.activeElement && el.dataset.focused === 'true') {
+      this.focusedId = id;
+      this.scopeMemory.set(scope, id);
+    }
     this.invalidateRectCache();
     return () => {
       const entry = this.elements.get(id);
       if (entry?.el === el) {
         this.elements.delete(id);
         this.rectCache.delete(id);
-      }
-      if (this.focusedId === id) {
-        this.focusedId = null;
+        if (this.focusedId === id) this.focusedId = null;
       }
     };
   }

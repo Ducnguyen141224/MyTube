@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,6 +65,8 @@ import com.mytube.tv.ui.theme.MyTubeTheme
 import com.mytube.tv.ui.theme.TvTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 @UnstableApi
@@ -71,6 +74,8 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     app: MyTubeApp,
     focusMemory: FocusMemory,
+    railExpanded: Boolean,
+    railFocusRequester: FocusRequester,
     onPlayVideo: (VideoItem, List<VideoItem>) -> Unit,
     onOpenShort: (VideoItem, List<VideoItem>) -> Unit,
     onOpenChannel: (String, String) -> Unit,
@@ -106,6 +111,7 @@ fun HomeScreen(
     var activeChipToken by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var loadingMore by remember { mutableStateOf(false) }
+    var failedContinuation by remember { mutableStateOf<String?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val deArrowOverrides = remember { mutableStateMapOf<String, Pair<String?, String?>>() }
     val scope = rememberCoroutineScope()
@@ -133,6 +139,7 @@ fun HomeScreen(
         activeChipToken = chipToken
         loadJob?.cancel()
         loadingMore = false
+        failedContinuation = null
         val token = requestTracker.nextToken()
         activeLoadToken = token
         loadJob = scope.launch {
@@ -143,8 +150,23 @@ fun HomeScreen(
                 val result = if (auth != null || chipToken != null) {
                     app.core.innerTube.browseHome(chipToken = chipToken, auth = auth)
                 } else {
-                    val browse = runCatching { app.core.innerTube.browseHome(auth = null) }.getOrNull()
-                    val personal = runCatching { app.core.personalFeed.first() }.getOrDefault(emptyList())
+                    val personalJob = async {
+                        try {
+                            app.core.personalFeed.first()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
+                    }
+                    val browse = try {
+                        app.core.innerTube.browseHome(auth = null)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val personal = personalJob.await()
                     if (browse != null && personal.isNotEmpty()) {
                         browse.copy(
                             shelves = listOf(Shelf(strings.get("For you"), personal)) + browse.shelves,
@@ -192,6 +214,7 @@ fun HomeScreen(
         val currentFeed = feed ?: return
         val next = currentFeed.continuation ?: return
         if (loading || loadingMore) return
+        failedContinuation = null
         val capturedToken = activeLoadToken
         loadingMore = true
         scope.launch {
@@ -227,7 +250,8 @@ fun HomeScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Keep already loaded shelves intact on transient continuation errors
+                // Stop automatic retries for this page. The remote can still retry it.
+                if (requestTracker.isCurrent(capturedToken)) failedContinuation = next
             } finally {
                 if (requestTracker.isCurrent(capturedToken)) {
                     loadingMore = false
@@ -250,43 +274,48 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(nearBottom, feed?.continuation, loading, loadingMore) {
-        if (nearBottom && !loading && !loadingMore && feed?.continuation != null) {
+        if (nearBottom && !loading && !loadingMore && feed?.continuation != null &&
+            feed?.continuation != failedContinuation) {
             loadMoreShelves()
         }
     }
 
     // Restore focus to remembered shelf/card after feed mounts (Home -> Watch -> Back)
-    LaunchedEffect(displayShelves, loading) {
-        if (displayShelves.isEmpty() || loading || restoredOnce) return@LaunchedEffect
-        val targetShelfId = focusMemory.lastShelfId ?: return@LaunchedEffect
-        val shelfIdx = displayShelves.withIndex().indexOfFirst { (i, s) ->
-            "home_${i}_${s.title}" == targetShelfId
-        }
-        if (shelfIdx >= 0) {
-            restoredOnce = true
-            verticalListState.scrollToItem(shelfIdx)
-            runCatching { restoreFocusRequester.requestFocus() }
-        }
+    val restoreShelfIndex = remember(displayShelves, loading) {
+        displayShelves.withIndex().indexOfFirst { (i, s) ->
+            "home_${i}_${s.title}" == focusMemory.lastShelfId
+        }.coerceAtLeast(0)
+    }
+    LaunchedEffect(displayShelves, loading, railExpanded) {
+        if (displayShelves.isEmpty() || loading || restoredOnce || railExpanded) return@LaunchedEffect
+        verticalListState.scrollToItem(restoreShelfIndex)
+        restoredOnce = runCatching { restoreFocusRequester.requestFocus() }.isSuccess
     }
 
     // Prefetch missing channel avatars progressively in background (bounded LRU)
     LaunchedEffect(displayShelves) {
         val videos = displayShelves.flatMap { it.items }.filterIsInstance<VideoItem>()
         if (videos.isNotEmpty()) {
-            app.core.avatarCache.prefetch(scope, videos, maxLookups = 20)
+            app.core.avatarCache.prefetch(this, videos, maxLookups = 12)
         }
     }
 
     // Apply DeArrow lazily to visible video cards when enabled
-    LaunchedEffect(displayShelves, settings.daTitles, settings.daThumbnails) {
+    LaunchedEffect(displayShelves, settings.daTitles, settings.daThumbnails, settings.daServer, settings.daThumbServer) {
         if (!settings.daTitles && !settings.daThumbnails) return@LaunchedEffect
-        val videos = displayShelves.flatMap { it.items }.filterIsInstance<VideoItem>().take(24)
-        for (v in videos) {
-            if (deArrowOverrides.containsKey(v.id)) continue
-            scope.launch {
-                val b = runCatching { app.core.deArrow.branding(v.id, settings.daServer, settings.daThumbServer) }.getOrNull()
-                if (b != null) {
-                    deArrowOverrides[v.id] = b.title to b.thumbnailUrl
+        val videos = displayShelves.asSequence().flatMap { it.items }.filterIsInstance<VideoItem>()
+            .distinctBy { it.id }.take(24).filterNot { deArrowOverrides.containsKey(it.id) }
+        for (batch in videos.chunked(3)) {
+            coroutineScope {
+                for (v in batch) launch {
+                    val b = try {
+                        app.core.deArrow.branding(v.id, settings.daServer, settings.daThumbServer)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (b != null) deArrowOverrides[v.id] = b.title to b.thumbnailUrl
                 }
             }
         }
@@ -308,6 +337,7 @@ fun HomeScreen(
                     val active = idx == selectedChipIndex
                     Box(
                         modifier = Modifier
+                            .then(if (idx == 0) Modifier.focusProperties { left = railFocusRequester } else Modifier)
                             .tvFocusablePill(shape = RoundedCornerShape(20.dp), onClick = {
                                 selectedChipIndex = idx
                                 loadHome(if (idx == 0) null else chip.token)
@@ -373,11 +403,11 @@ fun HomeScreen(
                     ) {
                         itemsIndexed(displayShelves, key = { idx, s -> "${s.title}_$idx" }) { shelfIdx, shelf ->
                             val shelfId = "home_${shelfIdx}_${shelf.title}"
-                            val rememberedIdx = focusMemory.get(shelfId, 0)
+                            val rememberedIdx = focusMemory.get(shelfId, 0).coerceAtMost(shelf.items.lastIndex.coerceAtLeast(0))
                             val rowState = rememberLazyListState(
-                                initialFirstVisibleItemIndex = rememberedIdx.coerceIn(0, (shelf.items.size - 1).coerceAtLeast(0)),
+                                initialFirstVisibleItemIndex = rememberedIdx,
                             )
-                            val isRestoredShelf = focusMemory.lastShelfId == shelfId
+                            val isRestoredShelf = restoreShelfIndex == shelfIdx
                             Column(Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = TvTokens.OverscanHorizontal),
@@ -403,7 +433,10 @@ fun HomeScreen(
                                 ) {
                                     itemsIndexed(shelf.items, key = { i, item -> "${item.key}_$i" }) { idx, item ->
                                         val attachRestore = isRestoredShelf && idx == rememberedIdx
-                                        val cardModifier = if (attachRestore) Modifier.focusRequester(restoreFocusRequester) else Modifier
+                                        val restoreModifier = if (attachRestore) Modifier.focusRequester(restoreFocusRequester) else Modifier
+                                        val cardModifier = if (idx == 0) {
+                                            restoreModifier.focusProperties { left = railFocusRequester }
+                                        } else restoreModifier
                                         when (item) {
                                             is VideoItem -> {
                                                 val override = deArrowOverrides[item.id]
@@ -469,7 +502,11 @@ fun HomeScreen(
                                             .padding(horizontal = 28.dp, vertical = 12.dp),
                                     ) {
                                         Text(
-                                            text = if (loadingMore) tr("Loading…") else tr("Load more shelves"),
+                                            text = when {
+                                                loadingMore -> tr("Loading…")
+                                                failedContinuation != null -> tr("Try again")
+                                                else -> tr("Load more shelves")
+                                            },
                                             color = colors.textPrimary,
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.SemiBold,

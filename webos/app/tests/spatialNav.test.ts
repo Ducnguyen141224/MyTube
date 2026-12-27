@@ -5,6 +5,7 @@ import {
   isOkKey,
   keyToDirection,
   LG_KEYS,
+  SpatialFocusManager,
   type FocusNode,
 } from '../src/lib/spatialNav';
 
@@ -18,6 +19,20 @@ const makeGrid = (): FocusNode[] => [
 ];
 
 describe('spatialNav', () => {
+  it('keeps the selected card when an effect registers the same mounted button again', () => {
+    const manager = new SpatialFocusManager();
+    const card = document.createElement('button');
+    document.body.appendChild(card);
+    const unregister = manager.register('shelf:news:0', 'main', card);
+    expect(manager.focus('shelf:news:0')).toBe(true);
+    unregister();
+    const cleanup = manager.register('shelf:news:0', 'main', card);
+    expect(manager.getFocusedId()).toBe('shelf:news:0');
+    cleanup();
+    card.remove();
+    expect(manager.getFocusedId()).toBeNull();
+  });
+
   it('moves cleanly across rows and columns', () => {
     const grid = makeGrid();
     expect(findBestCandidate(grid[0].rect, grid, 'right', 'r0c0')?.id).toBe('r0c1');

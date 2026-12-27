@@ -27,26 +27,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const guardRef = useRef(new RequestGuard());
-  const focusTimerRef = useRef<number | null>(null);
+  const [shorts, setShorts] = useState<VideoItem[]>([]);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const focusAfterLoad = useRef(false);
+  const firstAddedShelf = useRef<number | null>(null);
 
   const load = useCallback((chipParams?: string) => {
     const reqId = guardRef.current.next();
     setError(null);
+    setLoadingMore(false);
+    firstAddedShelf.current = null;
+    setMoreFailed(false);
     setLoading(true);
     myTubeClient
       .home(chipParams && chipParams !== 'all' ? { chipParams } : undefined)
       .then((res) => {
         if (!guardRef.current.isLatest(reqId)) return; // Discard stale chip response (W06)
-        setData(res);
+        focusAfterLoad.current = true;
+        setData((prev) => chipParams && prev?.source === 'account' && res.source === 'account'
+          ? { ...res, chips: prev.chips } : res);
         setLoading(false);
-        if (focusTimerRef.current) window.clearTimeout(focusTimerRef.current);
-        focusTimerRef.current = window.setTimeout(() => {
-          if (!focusManager.getFocusedId()?.startsWith('rail:')) {
-            const firstShelfId = res.shelves[0]?.id;
-            (firstShelfId && focusManager.focus(`shelf:${firstShelfId}:0`, { scroll: false })) ||
-              focusManager.focusScope('main');
-          }
-        }, 50);
       })
       .catch(() => {
         if (!guardRef.current.isLatest(reqId)) return;
@@ -56,8 +56,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   }, []);
 
   const loadMoreShelves = useCallback(() => {
-    if (!data?.continuation || loadingMore) return;
+    if (!data?.continuation || loading || loadingMore) return;
     const reqId = guardRef.current.next();
+    setMoreFailed(false);
     setLoadingMore(true);
     myTubeClient
       .home({
@@ -66,29 +67,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       })
       .then((res) => {
         if (!guardRef.current.isLatest(reqId)) return;
+        if (focusManager.getFocusedId() === 'home:more') firstAddedShelf.current = data.shelves.length;
         setData((prev) => {
           if (!prev) return res;
-          const seen = new Set(prev.shelves.map((s) => s.id));
-          const merged = [
-            ...prev.shelves,
-            ...res.shelves.filter((s) => !seen.has(s.id)).map((s, i) => ({
-              ...s,
-              id: `${s.id}_p${prev.shelves.length + i}`,
-            })),
-          ];
+          const merged = [...prev.shelves];
+          for (const shelf of res.shelves) {
+            const index = merged.findIndex((s) => s.id === shelf.id && s.title === shelf.title);
+            if (index < 0) {
+              const duplicate = merged.some((s) => s.id === shelf.id);
+              merged.push(duplicate ? { ...shelf, id: `${shelf.id}_p${merged.length}` } : shelf);
+              continue;
+            }
+            const current = merged[index];
+            const seen = new Set(current.items.map((item) => item.id));
+            const extra = shelf.items.filter((item) => {
+              if (seen.has(item.id)) return false;
+              seen.add(item.id);
+              return true;
+            });
+            if (extra.length) merged[index] = { ...current, items: [...current.items, ...extra] };
+          }
           return {
             ...prev,
             shelves: merged,
-            continuation: res.continuation,
+            continuation: res.continuation === prev.continuation ? undefined : res.continuation,
           };
         });
         setLoadingMore(false);
       })
       .catch(() => {
         if (!guardRef.current.isLatest(reqId)) return;
+        setMoreFailed(true);
         setLoadingMore(false);
       });
-  }, [data?.continuation, loadingMore, activeChip]);
+  }, [data, loading, loadingMore, activeChip]);
 
   useEffect(() => {
     load();
@@ -107,9 +119,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       .catch(() => {});
     return () => {
       guardRef.current.invalidate();
-      if (focusTimerRef.current) window.clearTimeout(focusTimerRef.current);
     };
   }, [load]);
+
+  const needsShorts = !hideShorts && activeChip === 'all' && data && data.source !== 'account'
+    && !data.shelves.some((s) => s.kind === 'shorts') && shorts.length === 0;
+  useEffect(() => {
+    if (!needsShorts) return;
+    let active = true;
+    myTubeClient.shorts(true).then((items) => {
+      if (active) setShorts(items);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [needsShorts]);
+
+  useEffect(() => {
+    if (loading) return;
+    const shouldFocus = focusAfterLoad.current;
+    focusAfterLoad.current = false;
+    const added = firstAddedShelf.current;
+    firstAddedShelf.current = null;
+    if (focusManager.getActiveScope() !== 'main') return;
+    if (error) focusManager.focus('home:retry');
+    else if (shouldFocus) {
+      const first = document.querySelector<HTMLElement>('.home-view .shelf-track [data-focus-id]');
+      focusManager.focusScope('main', first?.dataset.focusId);
+    } else if (added !== null && data) {
+      for (const shelf of data.shelves.slice(added)) {
+        if (focusManager.focus(`shelf:${shelf.id}:0`)) return;
+      }
+      if (!focusManager.getFocusedId()) {
+        const rows = document.querySelectorAll('.home-view .shelf-track');
+        const last = rows[rows.length - 1]?.querySelector<HTMLElement>('[data-focus-id]');
+        focusManager.focusScope('main', last?.dataset.focusId);
+      }
+    }
+  }, [data, loading, error]);
 
   if (error) {
     return (
@@ -149,6 +194,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     });
   }
   shelves.push(...data.shelves);
+  if (activeChip === 'all' && !hideShorts && shorts.length && data.source !== 'account' &&
+      !data.shelves.some((s) => s.kind === 'shorts')) {
+    shelves.push({ id: 'home_shorts', title: 'Shorts', kind: 'shorts', items: shorts });
+  }
 
   return (
     <div className="home-view">
@@ -199,7 +248,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="pill-btn"
             onClick={loadMoreShelves}
           >
-            {loadingMore ? t('Loading…') : t('Load more shelves')}
+            {loadingMore ? t('Loading…') : moreFailed ? t('Try again') : t('Load more shelves')}
           </Focusable>
         </div>
       )}

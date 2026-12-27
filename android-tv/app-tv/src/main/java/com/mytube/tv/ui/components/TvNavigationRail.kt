@@ -102,7 +102,7 @@ fun TvNavigationRail(
     val railBg = if (colors.isOled) {
         if (expanded) Color(0xF5080808) else Color(0xE6000000)
     } else {
-        if (expanded) Color(0xF5141414) else Color(0xE60F0F0F)
+        if (expanded) Color(0xFF18141C) else Color(0xE60F0F0F)
     }
 
     Box(
@@ -228,7 +228,10 @@ fun TvNavigationRail(
                         labelAlpha = labelAlpha,
                         selected = isSelected,
                         onClick = { onNavigate(route) },
-                        modifier = if (route is TvRoute.Home) Modifier.focusRequester(railFocusRequester) else Modifier,
+                        modifier = if (
+                            (route is TvRoute.Home && currentRoute !is TvRoute.Search) ||
+                            (route is TvRoute.Search && currentRoute is TvRoute.Search)
+                        ) Modifier.focusRequester(railFocusRequester) else Modifier,
                     )
                 }
             }

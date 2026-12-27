@@ -93,19 +93,10 @@
 :root[data-accent="green"] { --accent: #2ba640; --accent-soft: rgba(43, 166, 64, 0.2); }
 :root[data-accent="amber"] { --accent: #ffa000; --accent-soft: rgba(255, 160, 0, 0.2); }
 
-/* Scale cleanly for 4K TVs reporting > 2400px CSS viewport width */
+/* Keep cards, fonts, focus rings and controls in the same proportion on UHD. */
 @media (min-width: 2400px) {
-  :root {
-    --safe-x: 96px;
-    --safe-y: 54px;
-    --rail-collapsed: 144px;
-    --rail-expanded: 496px;
-    --fs-hero: 68px;
-    --fs-page-title: 60px;
-    --fs-shelf-title: 44px;
-    --fs-card-title: 36px;
-    --fs-body: 34px;
-    --fs-meta: 30px;
-    --fs-badge: 26px;
-  }
+  :root { zoom: 1.333333; }
+}
+@media (min-width: 3200px) {
+  :root { zoom: 2; }
 }

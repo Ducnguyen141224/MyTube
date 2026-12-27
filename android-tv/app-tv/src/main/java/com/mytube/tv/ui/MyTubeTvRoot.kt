@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +87,9 @@ fun MyTubeTvRoot(
     onExitApp: () -> Unit,
 ) {
     val colors = MyTubeTheme.colors
+    val stageBackground = Brush.verticalGradient(
+        listOf(if (colors.isOled) colors.background else Color(0xFF211C26), colors.background),
+    )
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings by app.core.settings.settings.collectAsState()
@@ -189,7 +193,7 @@ fun MyTubeTvRoot(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(stageBackground),
     ) {
         if (navState.activePlayerOpen) {
             WatchScreen(
@@ -209,7 +213,9 @@ fun MyTubeTvRoot(
                 when (val route = navState.currentRoute) {
                     is TvRoute.Home -> HomeScreen(
                         app = app,
+                        railExpanded = navState.railExpanded,
                         focusMemory = focusMemory,
+                        railFocusRequester = railFocusRequester,
                         onPlayVideo = { v, q -> playAndWatch(v, q) },
                         onOpenShort = { v, _ -> navigate(TvRoute.Shorts(v.id)) },
                         onOpenChannel = { url, name -> navigate(TvRoute.Channel(url, name)) },
@@ -219,6 +225,7 @@ fun MyTubeTvRoot(
                     is TvRoute.Search -> SearchScreen(
                         app = app,
                         initialQuery = route.initialQuery,
+                        railFocusRequester = railFocusRequester,
                         onPlayVideo = { v, q -> playAndWatch(v, q) },
                         onOpenShort = { v, _ -> navigate(TvRoute.Shorts(v.id)) },
                         onOpenChannel = { url, name -> navigate(TvRoute.Channel(url, name)) },

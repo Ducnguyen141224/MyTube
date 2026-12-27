@@ -28,7 +28,6 @@ export const VirtualizedShelf: React.FC<VirtualizedShelfProps> = ({
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [startIdx, setStartIdx] = useState(0);
-  const cardWidth = variant === 'short' ? 234 : 366;
 
   const total = items.length;
   const maxStart = Math.max(0, total - maxVisibleWindow);
@@ -40,8 +39,10 @@ export const VirtualizedShelf: React.FC<VirtualizedShelfProps> = ({
     [items, clampedStart, endIdx]
   );
 
-  const leftPad = clampedStart * cardWidth;
-  const rightPad = Math.max(0, (total - endIdx) * cardWidth);
+  // The flex gap next to a spacer already accounts for one gap.
+  const spacer = (count: number) => ({
+    flex: `0 0 calc((var(--tile-width) + var(--tile-gap)) * ${count} - var(--tile-gap))`,
+  });
 
   const shiftWindowForFocus = (absIndex: number) => {
     if (total <= maxVisibleWindow) return;
@@ -55,9 +56,14 @@ export const VirtualizedShelf: React.FC<VirtualizedShelfProps> = ({
   const handleScroll = () => {
     const el = trackRef.current;
     if (!el || total <= maxVisibleWindow) return;
+    const first = el.querySelector<HTMLElement>('.shelf-tile');
+    const second = first?.nextElementSibling as HTMLElement | null;
+    if (!first || !second) return;
+    const stride = second.offsetLeft - first.offsetLeft;
+    if (stride <= 0) return;
     const nextStart = Math.max(
       0,
-      Math.min(maxStart, Math.floor(el.scrollLeft / cardWidth) - 1)
+      Math.min(maxStart, Math.floor(el.scrollLeft / stride) - 1)
     );
     if (nextStart !== clampedStart) {
       setStartIdx(nextStart);
@@ -69,16 +75,17 @@ export const VirtualizedShelf: React.FC<VirtualizedShelfProps> = ({
       {title && <h2 className="shelf-heading">{title}</h2>}
       <div
         ref={trackRef}
-        className="shelf-track scroll-x"
+        className={`shelf-track scroll-x ${variant === 'short' ? 'shelf-shorts' : ''}`}
         onScroll={handleScroll}
       >
-        {leftPad > 0 && (
-          <div style={{ width: leftPad, flexShrink: 0 }} aria-hidden="true" />
+        {clampedStart > 0 && (
+          <div style={spacer(clampedStart)} aria-hidden="true" />
         )}
         {visible.map((video, offset) => {
           const idx = clampedStart + offset;
           return (
             <div
+              className="shelf-tile"
               key={`${id}:${video.id}:${idx}`}
               onFocusCapture={() => shiftWindowForFocus(idx)}
             >
@@ -91,8 +98,8 @@ export const VirtualizedShelf: React.FC<VirtualizedShelfProps> = ({
             </div>
           );
         })}
-        {rightPad > 0 && (
-          <div style={{ width: rightPad, flexShrink: 0 }} aria-hidden="true" />
+        {total > endIdx && (
+          <div style={spacer(total - endIdx)} aria-hidden="true" />
         )}
       </div>
     </section>
@@ -118,6 +125,7 @@ export const VirtualizedGrid: React.FC<VirtualizedGridProps> = ({
   onOpen,
 }) => {
   const [windowStart, setWindowStart] = useState(0);
+  const focusPage = useRef(false);
 
   // Reset to start when dataset shrinks (e.g. new search query / tab switch)
   useEffect(() => {
@@ -127,12 +135,16 @@ export const VirtualizedGrid: React.FC<VirtualizedGridProps> = ({
   const end = Math.min(items.length, windowStart + pageSize);
   const shown = useMemo(() => items.slice(windowStart, end), [items, windowStart, end]);
 
+  useEffect(() => {
+    if (!focusPage.current) return;
+    focusPage.current = false;
+    focusManager.focus(`grid:${prefix}:${windowStart}`);
+  }, [prefix, windowStart]);
+
   const goWindow = (nextStart: number) => {
     const clamped = Math.max(0, Math.min(Math.max(0, items.length - 1), nextStart));
+    focusPage.current = true;
     setWindowStart(clamped);
-    window.setTimeout(() => {
-      focusManager.focus(`grid:${prefix}:${clamped}`);
-    }, 40);
   };
 
   return (

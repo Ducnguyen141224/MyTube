@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AccountProfile,
   AppSettings,
@@ -35,7 +35,7 @@ import {
 } from './lib/version';
 import { reduceBack } from './lib/backStack';
 import { parseRelaunchParams } from './lib/relaunch';
-import { focusManager, isBackKey, isOkKey, keyToDirection } from './lib/spatialNav';
+import { focusManager, isBackKey, isOkKey, keyToDirection, LG_KEYS } from './lib/spatialNav';
 import { setLocale, t } from './i18n';
 
 declare global {
@@ -106,7 +106,9 @@ export const App: React.FC = () => {
   });
   const [account, setAccount] = useState<AccountProfile>({ signedIn: false });
   const [route, setRoute] = useState<RouteEntry>(initial.route);
-  const [history, setHistory] = useState<RouteEntry[]>([]);
+  const [history, setHistory] = useState<RouteEntry[]>(
+    initial.route.screen === 'home' ? [] : [{ screen: 'home' }]
+  );
   const [railExpanded, setRailExpanded] = useState(initial.expandRail);
   const [watch, setWatch] = useState<WatchState | null>(initial.watch);
   const [watchOsdOpen, setWatchOsdOpen] = useState(Boolean(initial.watch));
@@ -114,6 +116,7 @@ export const App: React.FC = () => {
   const [statsOpen, setStatsOpen] = useState(false);
   const [screensaverOpen, setScreensaverOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const restoreMain = useRef(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<CategoryTab | undefined>(
     undefined
   );
@@ -222,13 +225,11 @@ export const App: React.FC = () => {
       if (pushHistory) {
         setHistory((h) => [...h.slice(-12), route]);
       } else {
-        setHistory([]);
+        setHistory(next.screen === 'home' ? [] : [{ screen: 'home' }]);
       }
       setRoute(next);
       focusManager.setActiveScope('main');
-      window.setTimeout(() => {
-        focusManager.focusScope('main');
-      }, 60);
+      restoreMain.current = true;
     },
     [route]
   );
@@ -311,10 +312,22 @@ export const App: React.FC = () => {
 
       // Allow native <input> / <textarea> typing & Vietnamese IME freely (W17)
       if (isEditableFocused()) {
-        if (isBackKey(kc, e.key)) {
+        if (isBackKey(kc, e.key) && kc !== LG_KEYS.BACKSPACE && e.key !== 'Backspace') {
           e.preventDefault();
           (document.activeElement as HTMLElement | null)?.blur();
+          focusManager.focusScope('main', route.screen === 'search' ? 'kb:A' : undefined);
         }
+        return;
+      }
+
+      if (watch && kc === LG_KEYS.STOP) {
+        e.preventDefault();
+        setWatch(null);
+        setWatchOsdOpen(false);
+        setWatchPanel(null);
+        setStatsOpen(false);
+        focusManager.setActiveScope('main');
+        restoreMain.current = true;
         return;
       }
 
@@ -340,9 +353,14 @@ export const App: React.FC = () => {
         setRailExpanded(outcome.next.railExpanded);
         setHistory(outcome.next.history);
         setRoute(outcome.next.current);
-        if (outcome.action === 'close_player') {
+        if (
+          outcome.action === 'close_player' ||
+          outcome.action === 'pop_route' ||
+          outcome.action === 'collapse_rail' ||
+          outcome.action === 'close_exit_confirm'
+        ) {
           focusManager.setActiveScope('main');
-          window.setTimeout(() => focusManager.focusScope('main'), 50);
+          restoreMain.current = true;
         }
         return;
       }
@@ -375,10 +393,7 @@ export const App: React.FC = () => {
           } else {
             // Seekbar Left/Right handled inside WatchScreen
             const fid = focusManager.getFocusedId();
-            if (
-              (dir === 'left' || dir === 'right') &&
-              (!watchOsdOpen || fid === 'osd:seekbar')
-            ) {
+            if (!watchOsdOpen || ((dir === 'left' || dir === 'right') && fid === 'osd:seekbar')) {
               return;
             }
             e.preventDefault();
@@ -397,7 +412,23 @@ export const App: React.FC = () => {
             focusManager.move(dir, ['rail']);
           }
         } else {
-          const moved = focusManager.move(dir, ['main']);
+          const shelf = /^(shelf:.+):(\d+)$/.exec(focusManager.getFocusedId() ?? '');
+          let moved: boolean;
+          if (route.screen === 'search' && dir === 'right' && focusManager.getFocusedId() === 'kb:submit') {
+            const first = document.querySelector<HTMLElement>(
+              '.search-results .video-card, .search-results .short-card, .search-results .search-entity'
+            );
+            moved = (first?.dataset.focusId && focusManager.focus(first.dataset.focusId)) ||
+              focusManager.move(dir, ['main']);
+          } else if (shelf && (dir === 'left' || dir === 'right')) {
+            const index = Number(shelf[2]);
+            moved = dir === 'left'
+              ? index > 0 ? focusManager.focus(`${shelf[1]}:${index - 1}`)
+                : route.screen === 'search' && focusManager.focus('kb:submit')
+              : focusManager.focus(`${shelf[1]}:${index + 1}`);
+          } else {
+            moved = focusManager.move(dir, ['main']);
+          }
           if (!moved && dir === 'left') {
             setRailExpanded(true);
             focusManager.setActiveScope('rail');
@@ -415,7 +446,7 @@ export const App: React.FC = () => {
           if (!watchOsdOpen || fid === 'osd:seekbar') return;
         }
         e.preventDefault();
-        focusManager.activateFocused();
+        if (!e.repeat) focusManager.activateFocused();
       }
     };
 
@@ -441,13 +472,18 @@ export const App: React.FC = () => {
     watchPanel,
   ]);
 
-  // Focus modal confirm/cancel when opened
+  // Descendant controls are registered by the time these effects run.
   useEffect(() => {
     if (exitConfirmOpen) {
       focusManager.setActiveScope('modal');
-      window.setTimeout(() => focusManager.focus('modal:cancel'), 30);
+      focusManager.focus('modal:cancel');
     }
   }, [exitConfirmOpen]);
+  useEffect(() => {
+    if (!restoreMain.current) return;
+    restoreMain.current = false;
+    if (!watch && !railExpanded && !exitConfirmOpen) focusManager.focusScope('main');
+  }, [route, watch, railExpanded, exitConfirmOpen]);
 
   return (
     <div className="tv-shell">
@@ -472,7 +508,11 @@ export const App: React.FC = () => {
           />
         )}
         {route.screen === 'search' && (
-          <SearchScreen onOpenWatch={(v, q, i) => openWatch(v, q, i)} />
+          <SearchScreen
+            onOpenWatch={(v, q, i) => openWatch(v, q, i)}
+            onOpenChannel={(id) => navigate({ screen: 'channel', id })}
+            onOpenPlaylist={(id) => navigate({ screen: 'playlist', id })}
+          />
         )}
         {route.screen === 'subscriptions' && (
           <SubscriptionsScreen

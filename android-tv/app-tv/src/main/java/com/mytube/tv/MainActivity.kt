@@ -129,18 +129,18 @@ class MainActivity : ComponentActivity() {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                     if (app.playerManager.state.value.current != null) {
-                        app.playerManager.togglePlayPause()
+                        if (event.repeatCount == 0) app.playerManager.togglePlayPause()
                         return true
                     }
                 }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                    if (!app.playerManager.player.isPlaying && app.playerManager.state.value.current != null) {
-                        app.playerManager.resumePlayback()
+                    if (app.playerManager.state.value.current != null) {
+                        if (event.repeatCount == 0) app.playerManager.resumePlayback()
                         return true
                     }
                 }
                 KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                    if (app.playerManager.player.isPlaying) {
+                    if (app.playerManager.state.value.current != null) {
                         app.playerManager.pausePlayback()
                         return true
                     }
@@ -159,13 +159,13 @@ class MainActivity : ComponentActivity() {
                 }
                 KeyEvent.KEYCODE_MEDIA_NEXT -> {
                     if (app.playerManager.hasNext()) {
-                        app.playerManager.skipNext()
+                        if (event.repeatCount == 0) app.playerManager.skipNext()
                         return true
                     }
                 }
                 KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                     if (app.playerManager.state.value.current != null) {
-                        app.playerManager.skipPrevious()
+                        if (event.repeatCount == 0) app.playerManager.skipPrevious()
                         return true
                     }
                 }

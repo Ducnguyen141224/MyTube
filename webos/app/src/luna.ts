@@ -193,7 +193,7 @@ function asNum(val: unknown, fallback = 0): number {
 }
 
 function mapVideo(raw: Record<string, unknown>): VideoItem {
-  const durationSec = asNum(raw.durationSec ?? raw.lengthSecs ?? raw.duration);
+  const durationSec = asNum(raw.durationSec ?? raw.durationSecs ?? raw.lengthSecs ?? raw.duration);
   return {
     id: asStr(raw.id ?? raw.videoId),
     title: asStr(raw.title),
@@ -226,7 +226,7 @@ function mapChannel(raw: Record<string, unknown>): ChannelSummary {
     handle: typeof raw.handle === 'string' ? raw.handle : undefined,
     avatar: asStr(raw.avatar ?? raw.thumbnail),
     banner: typeof raw.banner === 'string' ? raw.banner : undefined,
-    subscriberText: typeof raw.subscriberText === 'string' ? raw.subscriberText : undefined,
+    subscriberText: asStr(raw.subscriberText ?? raw.subscribersText) || undefined,
     videoCountText: typeof raw.videoCountText === 'string' ? raw.videoCountText : undefined,
     description: typeof raw.description === 'string' ? raw.description : undefined,
     isSubscribed: Boolean(raw.isSubscribed ?? raw.subscribed),
@@ -237,7 +237,7 @@ function mapPlaylist(raw: Record<string, unknown>): PlaylistSummary {
   return {
     id: asStr(raw.id ?? raw.playlistId),
     title: asStr(raw.title ?? raw.name),
-    author: typeof raw.author === 'string' ? raw.author : undefined,
+    author: asStr(raw.author ?? raw.channelName) || undefined,
     thumbnail: asStr(raw.thumbnail),
     videoCount: asNum(raw.videoCount ?? raw.count),
     isLocal: Boolean(raw.isLocal),
@@ -380,10 +380,13 @@ class MyTubeClient {
   async home(opts?: { chipParams?: string; continuation?: string }): Promise<HomeResponse> {
     const exploreCategory =
       opts?.chipParams && opts.chipParams.startsWith('UC') ? opts.chipParams : undefined;
+    const chipToken = opts?.chipParams?.startsWith('token:') ? opts.chipParams.slice(6) : undefined;
     return this.callOrFallback(
       'home',
       {
-        chipParams: exploreCategory ? undefined : opts?.chipParams,
+        chipParams: exploreCategory || chipToken ? undefined : opts?.chipParams,
+        chipToken,
+        deferShorts: true,
         exploreCategory,
         continuation: opts?.continuation,
       },
@@ -431,7 +434,7 @@ class MyTubeClient {
         }
 
         const chips = asArray(res.chips).map((c, idx) => ({
-          id: asStr(c.params ?? c.token ?? c.id, String(idx)),
+          id: c.token ? `token:${asStr(c.token)}` : asStr(c.params ?? c.id, String(idx)),
           label: asStr(c.title ?? c.label),
         }));
         return {
@@ -445,12 +448,13 @@ class MyTubeClient {
     );
   }
 
-  async search(query: string, filter?: SearchFilters): Promise<SearchResponse> {
+  async search(query: string, filter?: SearchFilters, continuation?: string): Promise<SearchResponse> {
     return this.callOrFallback(
       'search',
       {
         query,
         filter: mapSearchFilterToNumeric(filter),
+        continuation,
       },
       (res) => {
         const all = asArray(res.items);
@@ -565,10 +569,10 @@ class MyTubeClient {
     );
   }
 
-  async shorts(): Promise<VideoItem[]> {
+  async shorts(forHome = false): Promise<VideoItem[]> {
     return this.callOrFallback(
       'shorts',
-      {},
+      { forHome },
       (res) => asArray(res.items).map(mapVideo),
       () => MOCK_SHORTS
     );
@@ -605,7 +609,7 @@ class MyTubeClient {
           },
           description: asStr(res.description),
           likesText: typeof res.likesText === 'string' ? res.likesText : undefined,
-          subscriberText: typeof ch.subscriberText === 'string' ? ch.subscriberText : undefined,
+          subscriberText: asStr(ch.subscriberText ?? ch.subscribersText) || undefined,
           isSubscribed: Boolean(ch.subscribed ?? ch.isSubscribed),
           isLive: Boolean(res.isLive),
           isAudioAvailable: true,

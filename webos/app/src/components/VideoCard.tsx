@@ -99,20 +99,21 @@ export const VideoCard: React.FC<VideoCardProps> = React.memo(
           )}
         </div>
         <div className="video-meta-row">
-          <ChannelAvatar
+          {(video.channelName || video.channelAvatar) && <ChannelAvatar
             src={video.channelAvatar}
             name={video.channelName}
             id={video.channelId || video.channelName}
             size={36}
             className="video-channel-avatar"
-          />
+          />}
           <div className="video-text">
             <h3 className="video-title">{video.title}</h3>
-            <div className="video-sub">
-              {video.channelName}
-              {video.viewsText ? ` · ${video.viewsText}` : ''}
-              {video.publishedText && !video.isLive ? ` · ${video.publishedText}` : ''}
-            </div>
+            {video.channelName && <div className="video-sub">{video.channelName}</div>}
+            {(video.viewsText || (!video.isLive && video.publishedText)) && (
+              <div className="video-sub">
+                {[video.viewsText, !video.isLive && video.publishedText].filter(Boolean).join(' · ')}
+              </div>
+            )}
           </div>
         </div>
       </Focusable>

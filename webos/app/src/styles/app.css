@@ -73,10 +73,14 @@ button {
 /* ==================== APP SHELL ==================== */
 .tv-shell {
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  background: var(--bg);
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 11% 0%, #231d2a 0%, transparent 48%), var(--bg);
   overflow: hidden;
+}
+
+:root[data-theme="oled"] .tv-shell {
+  background: var(--bg);
 }
 
 /* Collapsible Left Navigation Rail (72px -> 248px) */
@@ -99,7 +103,7 @@ button {
 
 .nav-rail.is-expanded {
   width: var(--rail-expanded);
-  background: rgba(15, 15, 15, 0.96);
+  background: #18141c;
   box-shadow: 18px 0 48px rgba(0, 0, 0, 0.72);
   border-right-color: rgba(255, 255, 255, 0.12);
 }
@@ -130,6 +134,10 @@ button {
   padding: 0 10px;
   margin-bottom: 10px;
   white-space: nowrap;
+}
+
+.rail-brand svg {
+  flex: none;
 }
 
 .rail-brand-text {
@@ -164,7 +172,7 @@ button {
 .rail-item {
   width: 100%;
   height: 48px;
-  border-radius: var(--radius-pill);
+  border-radius: 14px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -279,7 +287,9 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 4px 16px;
+  padding: 6px 4px 20px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
 }
 
 .tv-chip {
@@ -308,7 +318,7 @@ button {
 
 /* ==================== HOME SHELVES & CARDS ==================== */
 .shelf-block {
-  margin-bottom: 26px;
+  margin-bottom: 22px;
 }
 
 .shelf-heading {
@@ -316,15 +326,33 @@ button {
   align-items: center;
   gap: 10px;
   margin: 0 0 12px 4px;
-  font-size: var(--fs-shelf-title);
+  font-size: calc(var(--fs-shelf-title) + 2px);
   font-weight: 700;
   color: var(--text-1);
 }
 
 .shelf-track {
+  --tile-width: 344px;
+  --tile-gap: 22px;
   display: flex;
-  gap: 22px;
-  padding: 16px 14px 18px;
+  gap: var(--tile-gap);
+  padding: 12px 14px 16px;
+  scroll-padding-inline: 14px;
+  overflow-anchor: none;
+}
+
+.shelf-track.shelf-shorts {
+  --tile-width: 212px;
+}
+
+.shelf-tile {
+  flex: 0 0 var(--tile-width);
+  min-width: 0;
+}
+
+.shelf-tile > button {
+  width: 100%;
+  scroll-margin-block: 20px;
 }
 
 .video-grid {
@@ -363,18 +391,12 @@ button {
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface);
-  border: 2.5px solid transparent;
-  transition: border-color var(--dur-fast) var(--ease-tv),
-              box-shadow var(--dur-fast) var(--ease-tv);
-}
-
-.video-card.is-focused {
-  transform: scale(1.06);
+  transition: transform var(--dur-fast) var(--ease-tv);
 }
 
 .video-card.is-focused .video-thumb-wrap {
-  border-color: var(--focus-ring);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  transform: scale(1.035);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .video-thumb {
@@ -499,16 +521,12 @@ button {
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface);
-  border: 2.5px solid transparent;
-}
-
-.short-card.is-focused {
-  transform: scale(1.06);
+  transition: transform var(--dur-fast) var(--ease-tv);
 }
 
 .short-card.is-focused .short-thumb-wrap {
-  border-color: var(--focus-ring);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  transform: scale(1.035);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .short-caption {
@@ -570,6 +588,30 @@ button {
   background: #000000;
   z-index: 60;
   overflow: hidden;
+  --watch-panel-width: min(460px, 37vw);
+}
+
+.watch-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.watch-root.has-docked-panel {
+  background: var(--bg);
+}
+
+.has-docked-panel .watch-media {
+  top: var(--safe-y);
+  bottom: var(--safe-y);
+  left: var(--safe-x);
+  right: calc(var(--safe-x) + var(--watch-panel-width) + 24px);
+  background: #000;
+  border-radius: var(--radius-lg);
+}
+
+.has-docked-panel .watch-poster-backdrop {
+  object-fit: contain;
 }
 
 .watch-ambient-glow {
@@ -962,9 +1004,8 @@ button {
   top: var(--safe-y);
   right: var(--safe-x);
   bottom: var(--safe-y);
-  width: 460px;
-  max-width: 42vw;
-  background: #141414;
+  width: var(--watch-panel-width);
+  background: #19161d;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-lg);
   padding: 24px;
@@ -1093,15 +1134,22 @@ button {
 /* ==================== SEARCH ==================== */
 .search-layout {
   display: grid;
-  grid-template-columns: 440px 1fr;
-  gap: 28px;
+  grid-template-columns: minmax(295px, 25%) minmax(0, 1fr);
+  gap: clamp(20px, 2.1vw, 40px);
   align-items: start;
+}
+
+.search-console {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  background: var(--bg-elevated);
 }
 
 .search-input-box {
   height: 54px;
   padding: 0 18px;
-  border-radius: var(--radius-pill);
+  border-radius: 12px;
   background: var(--surface);
   border: 2px solid var(--border);
   display: flex;
@@ -1109,6 +1157,18 @@ button {
   gap: 12px;
   font-size: 20px;
   margin-bottom: 16px;
+}
+
+.search-input-box:focus-within {
+  border-color: var(--focus-ring);
+}
+
+.search-input-box input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
 }
 
 .tv-keyboard {
@@ -1136,6 +1196,131 @@ button {
   background: #ffffff;
   color: #0f0f0f;
   transform: scale(1.08);
+}
+
+.search-submit {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  background: var(--accent-soft);
+}
+
+.search-submit:disabled {
+  color: var(--text-2);
+  background: var(--surface);
+}
+
+.search-suggestions,
+.search-group {
+  margin-top: 20px;
+}
+
+.search-suggestions h2,
+.search-group h2,
+.search-results-header h2 {
+  margin: 0 0 10px;
+  font-size: var(--fs-shelf-title);
+  line-height: 1.25;
+}
+
+.search-results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 7px 4px 12px;
+}
+
+.search-results-header h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-results .video-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1330px) {
+  .search-results .video-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.search-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 280px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text-2);
+  text-align: center;
+  font-size: var(--fs-body);
+}
+
+.search-entities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.search-entity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.search-entity img:not(.video-channel-avatar) {
+  max-width: 72px;
+  max-height: 46px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.search-entity > span:last-child {
+  overflow: hidden;
+}
+
+.search-entity strong,
+.search-entity small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-entity small {
+  opacity: 0.76;
+}
+
+.search-entity.is-focused {
+  background: var(--focus-ring);
+  color: var(--text-on-focus);
+}
+
+.search-more {
+  margin: 20px auto 8px;
 }
 
 .suggestion-pill {
@@ -1413,16 +1598,6 @@ button {
   box-shadow: 0 0 0 2.5px var(--accent);
 }
 
-/* Authentic YouTube on TV 2025/2026 Focus Cushion & Ring */
-.video-card.is-focused {
-  transform: scale(1.05);
-}
-
-.video-card.is-focused .video-thumb-wrap {
-  border: 3px solid #ffffff;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78);
-}
-
 .update-banner {
   position: fixed;
   top: var(--safe-y);
@@ -1485,8 +1660,12 @@ button {
     width: 184px;
   }
   .shelf-track {
-    gap: 18px;
+    --tile-width: 288px;
+    --tile-gap: 18px;
     padding: 12px 10px 14px;
+  }
+  .shelf-track.shelf-shorts {
+    --tile-width: 184px;
   }
   .shelf-block {
     margin-bottom: 20px;

@@ -1,6 +1,6 @@
 {
   "name": "com.mytube.tv.service",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MyTube LG webOS Luna JS service (zero runtime dependencies)",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",

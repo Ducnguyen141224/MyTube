@@ -113,7 +113,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
     timed?: string;
   }>({});
   const [chatMessages, setChatMessages] = useState<LiveChatMessage[]>([]);
-  const [chatNext, setChatNext] = useState<string | undefined>(undefined);
+  const chatNext = useRef<string | undefined>(undefined);
   const [descTab, setDescTab] = useState<'description' | 'chapters'>('description');
   const [playing, setPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(initialSec);
@@ -188,7 +188,15 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
     setCommentSort('top');
     setCommentSortTokens({});
     setChatMessages([]);
-    setChatNext(undefined);
+    chatNext.current = undefined;
+    setDetails(null);
+    durationRef.current = 0;
+    setDuration(0);
+    setBufferedEnd(0);
+    setSpeedBoost(false);
+    setScrubPreviewSec(null);
+    setPlaybackMode('mock');
+    setPlaying(true);
     setCaptionCues([]);
     setSelectedCaptionIdx(0);
     setQualityIdx(-1);
@@ -201,6 +209,9 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
 
     myTubeClient.keepAlive(true, `watch:${videoId}`);
 
+    const sponsorRequest = settings.sponsorBlockEnabled
+      ? myTubeClient.sponsorSegments(videoId).catch(() => [])
+      : null;
     Promise.all([
       myTubeClient.watch(videoId),
       myTubeClient
@@ -212,11 +223,8 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
           codecPref: settings.preferredCodec,
         })
         .catch(() => null),
-      settings.sponsorBlockEnabled
-        ? myTubeClient.sponsorSegments(videoId).catch(() => [])
-        : Promise.resolve([]),
     ])
-      .then(async ([watchMeta, streamInfo, sponsorSegments]) => {
+      .then(async ([watchMeta, streamInfo]) => {
         if (!alive) return;
         const merged: VideoDetails = {
           ...watchMeta,
@@ -231,13 +239,14 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
           streams: streamInfo?.streams?.length ? streamInfo.streams : watchMeta.streams,
           captions: streamInfo?.captions?.length ? streamInfo.captions : watchMeta.captions,
           storyboard: streamInfo?.storyboard ?? watchMeta.storyboard,
-          sponsorSegments: sponsorSegments.length
-            ? sponsorSegments
-            : watchMeta.sponsorSegments,
           clientUsed: streamInfo?.clientUsed ?? watchMeta.clientUsed,
           proxied: streamInfo?.proxied ?? watchMeta.proxied,
         };
         setDetails(merged);
+        void sponsorRequest?.then((segments) => {
+          if (!alive || !segments.length) return;
+          setDetails((current) => current && { ...current, sponsorSegments: segments });
+        });
         setSubscribed(Boolean(merged.isSubscribed));
         if (merged.commentsSort) {
           setCommentSortTokens(merged.commentsSort);
@@ -297,17 +306,11 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
         setLoadError(err instanceof Error ? err.message : t('Something went wrong'));
       });
 
-    // Seekbar-first focus when opening Watch OSD!
-    focusManager.setActiveScope('osd');
-    const focusTimer = window.setTimeout(() => {
-      focusManager.focus('osd:seekbar', { scroll: false });
-    }, 60);
-
     return () => {
       alive = false;
-      window.clearTimeout(focusTimer);
       if (autoHideRef.current) window.clearTimeout(autoHideRef.current);
       if (holdTimerRef.current) window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
       if (skipToastTimerRef.current) window.clearTimeout(skipToastTimerRef.current);
       if (scrubTimerRef.current) window.clearTimeout(scrubTimerRef.current);
       myTubeClient.keepAlive(false, `watch:${videoId}`);
@@ -325,54 +328,37 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
   useEffect(() => {
     if (panel) {
       focusManager.setActiveScope('panel');
-      const timer = window.setTimeout(() => {
-        focusManager.focusScope('panel');
-      }, 40);
-      if (panel === 'comments' && comments.length === 0) {
-        const token =
-          commentSort === 'newest'
-            ? commentSortTokens.newest || details?.commentsSort?.newest || details?.commentsToken
-            : commentSort === 'timed'
-              ? commentSortTokens.timed || details?.commentsSort?.timed || details?.commentsToken
-              : commentSortTokens.top || details?.commentsSort?.top || details?.commentsToken;
-        if (token || myTubeClient.getMode() === 'mock') {
-          myTubeClient
-            .commentsBatch(token)
-            .then((batch) => {
-              setComments(batch.comments);
-              setCommentSortTokens((prev) => ({
-                top: batch.sortTopToken || prev.top,
-                newest: batch.sortNewToken || prev.newest,
-                timed: batch.sortTimedToken || prev.timed,
-              }));
-            })
-            .catch(() => {});
-        }
-      }
-      return () => window.clearTimeout(timer);
-    }
-    focusManager.setActiveScope('osd');
-    const timer = window.setTimeout(() => {
+      focusManager.focusScope('panel', 'panel:close');
+    } else {
+      focusManager.setActiveScope('osd');
       focusManager.focus('osd:seekbar', { scroll: false });
-    }, 40);
-    return () => window.clearTimeout(timer);
-  }, [
-    panel,
-    comments.length,
-    commentSort,
-    commentSortTokens.top,
-    commentSortTokens.newest,
-    commentSortTokens.timed,
-    details?.commentsToken,
-    details?.commentsSort,
-  ]);
+    }
+  }, [panel, videoId]);
+
+  // One request per sort selection. Ignore late batches from a closed panel or previous video.
+  const commentToken = commentSortTokens[commentSort] || details?.commentsSort?.[commentSort] || details?.commentsToken;
+  useEffect(() => {
+    if (panel !== 'comments' || !details || comments.length > 0) return;
+    if (!commentToken && myTubeClient.getMode() !== 'mock') return;
+    let active = true;
+    myTubeClient.commentsBatch(commentToken).then((batch) => {
+      if (!active) return;
+      setComments(batch.comments);
+      setCommentSortTokens((prev) => ({
+        top: batch.sortTopToken || prev.top,
+        newest: batch.sortNewToken || prev.newest,
+        timed: batch.sortTimedToken || prev.timed,
+      }));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [panel, videoId, details?.video.id, commentSort, commentToken, comments.length]);
 
   // Poll live chat cleanly while the chat panel is open
   useEffect(() => {
     if (panel !== 'chat') return;
     let alive = true;
     let timer: number | null = null;
-    const initialToken = chatNext || details?.liveChatTokens?.all || details?.liveChatTokens?.top;
+    const initialToken = chatNext.current || details?.liveChatTokens?.all || details?.liveChatTokens?.top;
     if (!initialToken && myTubeClient.getMode() !== 'mock') return;
 
     const poll = (token?: string) => {
@@ -387,7 +373,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
               return merged.slice(-120);
             });
           }
-          if (batch.next) setChatNext(batch.next);
+          if (batch.next) chatNext.current = batch.next;
           if (myTubeClient.getMode() !== 'mock' && batch.next) {
             timer = window.setTimeout(() => poll(batch.next), batch.timeoutMs);
           }
@@ -402,7 +388,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
       alive = false;
       if (timer) window.clearTimeout(timer);
     };
-  }, [panel, details?.liveChatTokens, chatNext]);
+  }, [panel, videoId, details?.liveChatTokens]);
 
   // Refresh Stats for Nerds periodically when open
   useEffect(() => {
@@ -439,7 +425,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
     collect();
     const id = window.setInterval(collect, 1000);
     return () => window.clearInterval(id);
-  }, [statsOpen, videoId, details?.clientUsed, playbackRate, currentTime, duration]);
+  }, [statsOpen, videoId, details?.clientUsed, playbackRate]);
 
   // Sleep timer
   useEffect(() => {
@@ -506,22 +492,21 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
     [duration, playbackMode]
   );
 
-  const togglePlayPause = useCallback(() => {
+  const setPlayback = useCallback((shouldPlay?: boolean) => {
     const el = videoRef.current;
     if (playbackMode !== 'mock' && el) {
-      if (el.paused) {
-        void el.play();
-        setPlaying(true);
+      if (shouldPlay ?? el.paused) {
+        void el.play().catch(() => {});
       } else {
         el.pause();
-        setPlaying(false);
       }
     } else {
-      setPlaying((p) => !p);
+      setPlaying((p) => shouldPlay ?? !p);
     }
     onSetOsdOpen(true);
     bumpAutoHide();
   }, [playbackMode, onSetOsdOpen, bumpAutoHide]);
+  const togglePlayPause = useCallback(() => setPlayback(), [setPlayback]);
 
   const applySpeed = useCallback((rate: number) => {
     setPlaybackRate(rate);
@@ -575,6 +560,14 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const kc = e.keyCode;
+      if (e.repeat && (
+        kc === LG_KEYS.RED || kc === LG_KEYS.GREEN || kc === LG_KEYS.YELLOW || kc === LG_KEYS.BLUE ||
+        kc === LG_KEYS.NEXT_TRACK || kc === LG_KEYS.NEXT_WEBOS || kc === LG_KEYS.CH_UP ||
+        kc === LG_KEYS.PREV_TRACK || kc === LG_KEYS.PREV_WEBOS || kc === LG_KEYS.CH_DOWN
+      )) {
+        e.preventDefault();
+        return;
+      }
       if (kc === LG_KEYS.RED) {
         e.preventDefault();
         if (skipToast) {
@@ -608,14 +601,17 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
         return;
       }
       if (
-        kc === LG_KEYS.PLAY ||
-        kc === LG_KEYS.PAUSE ||
         kc === LG_KEYS.PLAY_PAUSE_ALT ||
         kc === LG_KEYS.PLAY_PAUSE_WEBOS ||
         kc === LG_KEYS.SPACE
       ) {
         e.preventDefault();
-        togglePlayPause();
+        if (!e.repeat) togglePlayPause();
+        return;
+      }
+      if (kc === LG_KEYS.PLAY || kc === LG_KEYS.PAUSE) {
+        e.preventDefault();
+        if (!e.repeat) setPlayback(kc === LG_KEYS.PLAY);
         return;
       }
       if (kc === LG_KEYS.REWIND) {
@@ -731,6 +727,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
     skipToast,
     speedBoost,
     togglePlayPause,
+    setPlayback,
   ]);
 
   const sponsorBands = useMemo(
@@ -789,72 +786,75 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
       : settings.aspectRatio === 'zoom'
         ? 'fit-zoom'
         : '';
+  const dockedPanel = panel === 'comments' || panel === 'description' || panel === 'chat';
 
   return (
     <div
-      className="watch-root"
+      className={`watch-root ${dockedPanel ? 'has-docked-panel' : ''}`}
       onMouseMove={() => {
         if (!osdOpen) onSetOsdOpen(true);
         bumpAutoHide();
       }}
     >
-      {/* Optional lightweight CSS Ambient Glow (disabled on low-RAM mode) */}
-      {settings.ambientGlow && !settings.lowRamMode && details?.video.thumbnail && (
-        <div
-          className="watch-ambient-glow"
-          style={{ backgroundImage: `url("${details.video.thumbnail}")` }}
+      <div className="watch-media">
+        {/* Optional lightweight CSS Ambient Glow (disabled on low-RAM mode) */}
+        {settings.ambientGlow && !settings.lowRamMode && details?.video.thumbnail && (
+          <div
+            className="watch-ambient-glow"
+            style={{ backgroundImage: `url("${details.video.thumbnail}")` }}
+          />
+        )}
+
+        {/* Video Surface */}
+        <video
+          ref={videoRef}
+          className={`watch-video-el ${videoFitClass}`}
+          playsInline
+          loop={loopEnabled}
+          autoPlay
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget;
+            setCurrentTime(el.currentTime);
+            if (Number.isFinite(el.duration) && el.duration > 0) setDuration(el.duration);
+            if (el.buffered.length > 0) {
+              setBufferedEnd(el.buffered.end(el.buffered.length - 1));
+            }
+          }}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => {
+            if (settings.autoplayNext && !loopEnabled) onNextVideo?.();
+          }}
         />
-      )}
 
-      {/* Video Surface */}
-      <video
-        ref={videoRef}
-        className={`watch-video-el ${videoFitClass}`}
-        playsInline
-        loop={loopEnabled}
-        autoPlay
-        onTimeUpdate={(e) => {
-          const el = e.currentTarget;
-          setCurrentTime(el.currentTime);
-          if (Number.isFinite(el.duration) && el.duration > 0) setDuration(el.duration);
-          if (el.buffered.length > 0) {
-            setBufferedEnd(el.buffered.end(el.buffered.length - 1));
-          }
-        }}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => {
-          if (settings.autoplayNext && !loopEnabled) onNextVideo?.();
-        }}
-      />
+        {/* Clean poster backdrop during mock preview or audio-only mode */}
+        {(playbackMode === 'mock' || audioOnly) && details?.video.thumbnail && (
+          <img
+            src={details.video.thumbnail}
+            alt=""
+            className="watch-poster-backdrop"
+            style={{ opacity: audioOnly ? 0.3 : 0.92 }}
+          />
+        )}
 
-      {/* Clean poster backdrop during mock preview or audio-only mode */}
-      {(playbackMode === 'mock' || audioOnly) && details?.video.thumbnail && (
-        <img
-          src={details.video.thumbnail}
-          alt=""
-          className="watch-poster-backdrop"
-          style={{ opacity: audioOnly ? 0.3 : 0.92 }}
-        />
-      )}
+        {/* 2x Speed Boost Pill */}
+        {speedBoost && <div className="speed-boost-pill">» {t('2× speed')}</div>}
 
-      {/* 2x Speed Boost Pill */}
-      {speedBoost && <div className="speed-boost-pill">» {t('2× speed')}</div>}
-
-      {/* Styled Captions Overlay */}
-      {captionsOn && activeCaptionText && (
-        <div className="captions-overlay">
-          <span
-            className="captions-line"
-            style={{
-              fontSize: captionFontSize,
-              backgroundColor: `rgba(0, 0, 0, ${settings.captionsBgOpacity})`,
-            }}
-          >
-            {activeCaptionText}
-          </span>
-        </div>
-      )}
+        {/* Styled Captions Overlay */}
+        {captionsOn && activeCaptionText && (
+          <div className="captions-overlay">
+            <span
+              className="captions-line"
+              style={{
+                fontSize: captionFontSize,
+                backgroundColor: `rgba(0, 0, 0, ${settings.captionsBgOpacity})`,
+              }}
+            >
+              {activeCaptionText}
+            </span>
+          </div>
+        )}
+      </div>
 
       {/* Stream Error Banner */}
       {loadError && (
@@ -915,8 +915,7 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
       {/* Stats for Nerds */}
       {statsOpen && stats && <StatsOverlay stats={stats} />}
 
-      {/* Exact YouTube on TV 2025/2026 OSD */}
-      <div className={`watch-osd ${osdOpen ? 'is-open' : ''}`}>
+      <div className={`watch-osd ${osdOpen && !dockedPanel ? 'is-open' : ''}`} aria-hidden={!osdOpen || Boolean(panel)}>
         {/* Static NON-CLICKABLE video title top-left */}
         <header className="watch-header-static">
           <h1 className="watch-title">{details?.video.title || t('Loading…')}</h1>
@@ -1344,20 +1343,9 @@ export const WatchScreen: React.FC<WatchScreenProps> = ({
                       scope="panel"
                       className={`tv-chip ${commentSort === sort ? 'is-active' : ''}`}
                       onClick={() => {
+                        if (sort === commentSort) return;
                         setCommentSort(sort);
-                        const tok =
-                          sort === 'newest'
-                            ? commentSortTokens.newest
-                            : sort === 'timed'
-                              ? commentSortTokens.timed
-                              : commentSortTokens.top;
-                        if (tok && myTubeClient.getMode() !== 'mock') {
-                          setComments([]);
-                          myTubeClient
-                            .commentsBatch(tok)
-                            .then((batch) => setComments(batch.comments))
-                            .catch(() => {});
-                        }
+                        setComments([]);
                       }}
                     >
                       {sort === 'top'

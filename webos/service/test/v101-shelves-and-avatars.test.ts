@@ -147,6 +147,21 @@ test('v1.0.1: avatarCache deduplicates lookups, caches misses, and fills from su
     });
     assert.equal(lookups, 2);
     assert.equal(filled2[1].channelAvatar, 'https://yt3.ggpht.com/looked-up');
+
+    // A slow avatar must not block a page or mutate an already delivered card.
+    let finish!: (url: string) => void;
+    const deferred = new Promise<string>((resolve) => { finish = resolve; });
+    const slow = mkVid('slow', 'UC_SLOW_000000000000001');
+    const early = await avatarCache.fillVideoItems([slow], {
+      waitMs: 1,
+      lookupByIdFn: () => deferred,
+    });
+    assert.equal(early[0].channelAvatar, undefined);
+    finish('https://yt3.ggpht.com/late');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(early[0].channelAvatar, undefined);
+    const cached = await avatarCache.fillVideoItems([slow], { maxLookups: 0 });
+    assert.equal(cached[0].channelAvatar, 'https://yt3.ggpht.com/late');
   } finally {
     if (prevDir) process.env.MYTUBE_DATA_DIR = prevDir;
     fs.rmSync(dir, { recursive: true, force: true });

@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -249,7 +253,22 @@ fun WatchScreen(
     val endScreenVisible = settings.showEndScreens && overlay == PlayerOverlay.None &&
         details != null && !details.isLive && ((progress.durationMs - progress.positionMs) in 1..20_000L)
 
-    Box(
+    val videoFocus = remember { FocusRequester() }
+    val focusVideo = overlay == PlayerOverlay.None && !endScreenVisible &&
+        skipToast == null && pState.skipPrompt == null && pState.autoplayCountdownSec <= 0 && pState.error == null
+    LaunchedEffect(focusVideo) {
+        if (focusVideo) videoFocus.requestFocus()
+    }
+    DisposableEffect(focusVideo) {
+        onDispose {
+            if (okHeldBoost) {
+                okHeldBoost = false
+                app.playerManager.setSpeedBoost(false)
+            }
+        }
+    }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
@@ -317,8 +336,17 @@ fun WatchScreen(
                 } else {
                     false
                 }
-            },
+            }
+            .focusRequester(videoFocus)
+            .focusable(enabled = focusVideo),
     ) {
+        val dockedPanel = overlay == PlayerOverlay.Description ||
+            overlay == PlayerOverlay.Comments || overlay == PlayerOverlay.LiveChat
+        val detailPanelWidth = minOf(460.dp, maxWidth * 0.37f)
+        val mediaModifier = Modifier.fillMaxSize().then(
+            if (dockedPanel) Modifier.padding(end = detailPanelWidth + 16.dp) else Modifier,
+        )
+
         // Low-cost Ambient Glow behind video when enabled (default OFF on low-RAM devices)
         AmbientGlowLayer(
             enabled = settings.ambientGlow && !app.codecCaps.isLowRamDevice,
@@ -357,11 +385,11 @@ fun WatchScreen(
                     val sv = frame.getChildAt(0) as? SurfaceView
                     if (sv != null) app.playerManager.detachSurfaceView(sv)
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = mediaModifier,
             )
         } else {
             // Music / Audio-only visualization stage
-            Box(Modifier.fillMaxSize().background(if (colors.isOled) Color.Black else Color(0xFF0A0A0A)), contentAlignment = Alignment.Center) {
+            Box(mediaModifier.background(if (colors.isOled) Color.Black else Color(0xFF0A0A0A)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(tr("Audio only mode"), color = colors.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
@@ -395,8 +423,7 @@ fun WatchScreen(
             update = { view ->
                 view.setCues(activeCues?.cues.orEmpty())
             },
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = mediaModifier
                 .padding(bottom = if (overlay == PlayerOverlay.Osd) 160.dp else 44.dp),
         )
 
@@ -636,6 +663,7 @@ fun WatchScreen(
         // Unified Description + Chapters + Metadata panel
         TvSidePanel(
             visible = overlay == PlayerOverlay.Description,
+            width = detailPanelWidth,
             title = tr("Description"),
             closeContentDescription = tr("Close"),
             onClose = { onSetOverlay(PlayerOverlay.Osd) },
@@ -695,6 +723,7 @@ fun WatchScreen(
         // Comments side panel (Top / Timed / Newest)
         TvSidePanel(
             visible = overlay == PlayerOverlay.Comments,
+            width = detailPanelWidth,
             title = tr("Comments"),
             closeContentDescription = tr("Close"),
             onClose = { onSetOverlay(PlayerOverlay.Osd) },
@@ -728,6 +757,7 @@ fun WatchScreen(
         // Read-only Live Chat side panel
         TvSidePanel(
             visible = overlay == PlayerOverlay.LiveChat,
+            width = detailPanelWidth,
             title = tr("Live chat"),
             closeContentDescription = tr("Close"),
             onClose = { onSetOverlay(PlayerOverlay.Osd) },

@@ -67,6 +67,23 @@ function getPingPayload() {
 
 let isWebOsMode = false;
 
+async function homeShorts(): Promise<VideoItem[]> {
+  if (store.getSettings().hideShorts) return [];
+  const page = await innertube.shortsFeed();
+  const items = page.items.slice();
+  if (items.length < 6 && page.continuation) {
+    const more = await innertube.shortsFeed(page.continuation).catch(() => null);
+    const seen = new Set(items.map((v) => v.id));
+    for (const video of more?.items || []) {
+      if (!seen.has(video.id)) {
+        items.push(video);
+        seen.add(video.id);
+      }
+    }
+  }
+  return items.slice(0, 10);
+}
+
 type MethodHandler = (payload: Record<string, unknown>) => Promise<Record<string, unknown>> | Record<string, unknown>;
 
 const handlers: Record<string, MethodHandler> = {
@@ -88,6 +105,14 @@ const handlers: Record<string, MethodHandler> = {
     const lang = store.getSettings().language || 'vi';
     const isVi = lang.toLowerCase().startsWith('vi');
 
+    // Share one network batch across the whole page. Later shelves use local hits.
+    let avatarBudget = 4;
+    const fillHome = (items: FeedItem[]) => {
+      const maxLookups = avatarBudget;
+      if (items.some((it) => it.kind === 'video' && !it.channelAvatar)) avatarBudget = 0;
+      return avatarCache.fillFeedItems(items, { maxLookups, waitMs: 120 });
+    };
+
     const localizedChips = () => [
       { title: isVi ? 'Tất cả' : 'All', params: 'all', selected: !exploreCat || exploreCat === 'all' },
       ...innertube.EXPLORE_CHANNELS.map((c) => ({
@@ -102,11 +127,11 @@ const handlers: Record<string, MethodHandler> = {
     const filterAndFillShelf = async (shelf: ShelfItem): Promise<ShelfItem | null> => {
       const filtered = applyContentFilter(shelf.items);
       if (filtered.length === 0) return null;
-      const filled = await avatarCache.fillFeedItems(filtered.slice(0, 20), { maxLookups: 6 });
+      const filled = await fillHome(filtered.slice(0, 20));
       return { ...shelf, items: filled };
     };
 
-    if (exploreCat && exploreCat !== 'all') {
+    if (!continuation && exploreCat && exploreCat !== 'all') {
       const cat =
         innertube.EXPLORE_CHANNELS.find(
           (c) =>
@@ -116,7 +141,7 @@ const handlers: Record<string, MethodHandler> = {
         ) || innertube.EXPLORE_CHANNELS[0];
       const page = await innertube.explore(cat.id);
       const filtered = applyContentFilter(page.items);
-      const filled = await avatarCache.fillFeedItems(filtered, { maxLookups: 12 });
+      const filled = await fillHome(filtered);
       const title = innertube.exploreLabel(cat, lang);
       return ok({
         items: filled,
@@ -133,15 +158,17 @@ const handlers: Record<string, MethodHandler> = {
         if (!Number.isInteger(idx) || idx < 0) idx = 0;
         const shelves: ShelfItem[] = [];
         const flat: FeedItem[] = [];
-        let loadedCount = 0;
-        while (idx < innertube.EXPLORE_CHANNELS.length && loadedCount < 2) {
-          const cat = innertube.EXPLORE_CHANNELS[idx];
-          idx++;
-          try {
-            const page = await innertube.explore(cat.id);
+        while (idx < innertube.EXPLORE_CHANNELS.length && shelves.length < 2) {
+          const batch = innertube.EXPLORE_CHANNELS.slice(idx, idx + 2 - shelves.length);
+          idx += batch.length;
+          const pages = await Promise.all(batch.map((cat) => innertube.explore(cat.id).catch(() => null)));
+          for (let i = 0; i < pages.length; i++) {
+            const page = pages[i];
+            if (!page) continue;
+            const cat = batch[i];
             const filtered = applyContentFilter(page.items);
             if (filtered.length > 0) {
-              const filled = await avatarCache.fillFeedItems(filtered.slice(0, 20), { maxLookups: 6 });
+              const filled = await fillHome(filtered.slice(0, 20));
               const shelf: ShelfItem = {
                 id: `explore_${cat.id}`,
                 title: innertube.exploreLabel(cat, lang),
@@ -150,21 +177,18 @@ const handlers: Record<string, MethodHandler> = {
               };
               shelves.push(shelf);
               for (let k = 0; k < filled.length; k++) flat.push(filled[k]);
-              loadedCount++;
             }
-          } catch {
-            // continue to next category
           }
         }
         const nextCont = idx < innertube.EXPLORE_CHANNELS.length ? `explore:${idx}` : undefined;
         return ok({ items: flat, shelves, continuation: nextCont, source: 'explore' });
       }
-      if (auth.isSignedIn()) {
+      if (auth.isSignedIn() && !exploreCat) {
         const res = await auth.tvCall('browse', { continuation });
         const page = innertube.collectItems(res);
         const rawShelves = innertube.parseShelves(res);
         const filtered = applyContentFilter(page.items);
-        const filled = await avatarCache.fillFeedItems(filtered, { maxLookups: 12 });
+        const filled = await fillHome(filtered);
         const shelves: ShelfItem[] = [];
         for (let i = 0; i < rawShelves.length; i++) {
           const s = await filterAndFillShelf(rawShelves[i]);
@@ -173,15 +197,17 @@ const handlers: Record<string, MethodHandler> = {
         return ok({ items: filled, shelves, continuation: page.continuation, source: 'account' });
       }
       const page = await innertube.browseContinue(continuation);
-      const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 10 });
+      const filled = await fillHome(applyContentFilter(page.items));
       return ok({ items: filled, shelves: [], continuation: page.continuation, source: 'explore' });
     }
 
     if (auth.isSignedIn()) {
       try {
-        const acc = await innertube.accountHome();
+        const chipParams = typeof p.chipParams === 'string' ? p.chipParams : undefined;
+        const chipToken = typeof p.chipToken === 'string' ? p.chipToken : undefined;
+        const acc = await innertube.accountHome(chipToken, chipParams);
         if (acc.items.length > 0) {
-          const filled = await avatarCache.fillFeedItems(applyContentFilter(acc.items), { maxLookups: 14 });
+          const filled = await fillHome(applyContentFilter(acc.items));
           const shelves: ShelfItem[] = [];
           for (let i = 0; i < acc.shelves.length; i++) {
             const s = await filterAndFillShelf(acc.shelves[i]);
@@ -212,7 +238,7 @@ const handlers: Record<string, MethodHandler> = {
     const initialCats = innertube.EXPLORE_CHANNELS.slice(0, 5);
     const [personalRes, shortsRes, ...catPages] = await Promise.all([
       personalFeed().catch(() => [] as FeedItem[]),
-      innertube.shortsFeed().catch(() => ({ items: [] as VideoItem[] })),
+      p.deferShorts === true ? [] as VideoItem[] : homeShorts().catch(() => [] as VideoItem[]),
       ...initialCats.map((c) => innertube.explore(c.id).catch(() => ({ items: [] as FeedItem[] }))),
     ]);
 
@@ -230,7 +256,7 @@ const handlers: Record<string, MethodHandler> = {
 
     const personalFiltered = applyContentFilter(personalRes);
     if (personalFiltered.length > 0) {
-      const filled = await avatarCache.fillFeedItems(personalFiltered.slice(0, 16), { maxLookups: 4 });
+      const filled = await fillHome(personalFiltered.slice(0, 16));
       shelves.push({
         id: 'personal_for_you',
         title: isVi ? 'Dành cho bạn' : 'For you',
@@ -244,7 +270,7 @@ const handlers: Record<string, MethodHandler> = {
       const cat = initialCats[i];
       const filtered = applyContentFilter(catPages[i].items || []);
       if (filtered.length > 0) {
-        const filled = await avatarCache.fillFeedItems(filtered.slice(0, 18), { maxLookups: 4 });
+        const filled = await fillHome(filtered.slice(0, 18));
         shelves.push({
           id: `explore_${cat.id}`,
           title: innertube.exploreLabel(cat, lang),
@@ -253,25 +279,8 @@ const handlers: Record<string, MethodHandler> = {
         });
         appendFlat(filled);
       }
-      // Insert Shorts shelf after second category shelf for authentic TV Home rhythm
-      if (i === 1 && !store.getSettings().hideShorts && shortsRes.items.length > 0) {
-        let shortsList = shortsRes.items.slice();
-        const shortsCont = (shortsRes as { continuation?: string }).continuation;
-        if (shortsList.length < 6 && shortsCont) {
-          try {
-            const page2 = await innertube.shortsFeed(shortsCont);
-            const seenShort = new Set(shortsList.map((v) => v.id));
-            for (let k = 0; k < page2.items.length; k++) {
-              if (!seenShort.has(page2.items[k].id)) {
-                seenShort.add(page2.items[k].id);
-                shortsList.push(page2.items[k]);
-              }
-            }
-          } catch {
-            // keep seed item(s)
-          }
-        }
-        const shortItems: FeedItem[] = shortsList.slice(0, 10).map((v) => ({ kind: 'video', ...v }));
+      if (i === 1 && shortsRes.length > 0) {
+        const shortItems: FeedItem[] = shortsRes.map((v) => ({ kind: 'video', ...v }));
         shelves.push({
           id: 'home_shorts',
           title: 'Shorts',
@@ -297,7 +306,7 @@ const handlers: Record<string, MethodHandler> = {
     if (!query && !continuation) return ok({ items: [] });
     if (query && !continuation) store.addSearchQuery(query);
     const page = await innertube.search(query, filter, continuation);
-    const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 10 });
+    const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 4, waitMs: 120 });
     return ok({ items: filled, continuation: page.continuation });
   },
 
@@ -329,6 +338,7 @@ const handlers: Record<string, MethodHandler> = {
   },
 
   shorts: async (p) => {
+    if (p.forHome === true) return ok({ items: await homeShorts() });
     const continuation = typeof p.continuation === 'string' && p.continuation ? p.continuation : undefined;
     const seed = typeof p.seed === 'string' && p.seed ? p.seed : undefined;
     const res = await innertube.shortsFeed(continuation, seed);
@@ -363,7 +373,8 @@ const handlers: Record<string, MethodHandler> = {
         isMembersOnly: false,
       });
     }
-    const relatedFilled = await avatarCache.fillFeedItems(applyContentFilter(w.related), { maxLookups: 8 });
+    // Related channel pictures should never delay opening the player.
+    const relatedFilled = await avatarCache.fillFeedItems(applyContentFilter(w.related), { maxLookups: 0 });
     return ok({ ...w, related: relatedFilled });
   },
 
