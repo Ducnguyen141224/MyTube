@@ -25,6 +25,13 @@ export const MyTubeMark: React.FC<IconProps> = ({ size = 28, className }) => (
   </svg>
 );
 
+export const IconMic: React.FC<IconProps> = ({ size, className }) => (
+  <svg {...base(size, className)}>
+    <rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor" stroke="none" />
+    <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
+  </svg>
+);
+
 export const IconSearch: React.FC<IconProps> = ({ size, className }) => (
   <svg {...base(size, className)}>
     <circle cx="11" cy="11" r="7" />

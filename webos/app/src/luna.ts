@@ -448,12 +448,19 @@ class MyTubeClient {
     );
   }
 
-  async search(query: string, filter?: SearchFilters, continuation?: string): Promise<SearchResponse> {
+  async searchHistory(query?: string): Promise<string[]> {
+    if (this.isMock()) return [];
+    const data = await rawCall('searchHistory', { action: query ? 'add' : 'list', query, limit: 6 });
+    return asArray<string>(data.queries).filter((term) => typeof term === 'string' && !!term.trim()).slice(0, 6);
+  }
+
+  async search(query: string, filter?: SearchFilters, continuation?: string, preview = false): Promise<SearchResponse> {
     return this.callOrFallback(
       'search',
       {
         query,
         filter: mapSearchFilterToNumeric(filter),
+        preview,
         continuation,
       },
       (res) => {

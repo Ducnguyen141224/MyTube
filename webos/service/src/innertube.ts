@@ -92,7 +92,7 @@ export async function call(
     'X-YouTube-Client-Name': '1',
     'X-YouTube-Client-Version': WEB_VERSION,
     Origin: 'https://www.youtube.com',
-  });
+  }, endpoint === 'search' ? { timeoutMs: 6000 } : undefined);
 }
 
 export function defaultThumb(id: string): string {
@@ -811,9 +811,26 @@ export function encodeSearchFilter(filter?: SearchFilter): string | undefined {
   return Buffer.from(out).toString('base64');
 }
 
+// Search is read-only. Keep one retry inside the app's 15s Luna timeout.
+export async function requestSearch(
+  body: Record<string, unknown>,
+  send = call,
+): Promise<Record<string, unknown>> {
+  const start = Date.now();
+  try {
+    return await send('search', body);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : '';
+    const transient = /^(HTTP (500|502|503|504)\b|Request timeout)|ECONNRESET|EPIPE|socket hang up|ETIMEDOUT/.test(message);
+    if (/^HTTP 4/.test(message) || !transient || Date.now() - start > 7500) throw err;
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return send('search', body);
+  }
+}
+
 export async function search(query: string, filter?: SearchFilter, continuation?: string): Promise<Page> {
   if (continuation) {
-    const r = await call('search', { continuation });
+    const r = await requestSearch({ continuation });
     const page = collectItems(r);
     const cmds = Array.isArray(r.onResponseReceivedCommands) ? r.onResponseReceivedCommands : [];
     for (let i = 0; i < cmds.length; i++) {
@@ -825,7 +842,7 @@ export async function search(query: string, filter?: SearchFilter, continuation?
   const body: Record<string, unknown> = { query };
   const sp = encodeSearchFilter(filter);
   if (sp) body.params = sp;
-  const r = await call('search', body);
+  const r = await requestSearch(body);
   return collectItems(r);
 }
 

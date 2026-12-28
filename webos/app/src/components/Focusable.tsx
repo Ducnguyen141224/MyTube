@@ -16,7 +16,7 @@ export const Focusable: React.FC<FocusableProps> = ({
   className = '',
   onFocusItem,
   onClick,
-  onMouseEnter,
+  onMouseMove,
   children,
   ...rest
 }) => {
@@ -34,10 +34,13 @@ export const Focusable: React.FC<FocusableProps> = ({
       type="button"
       tabIndex={-1}
       className={`tv-focusable ${className}`}
-      onMouseEnter={(e) => {
-        focusManager.focus(focusId, { fromPointer: true, scroll: false });
-        onFocusItem?.();
-        onMouseEnter?.(e);
+      onMouseMove={(e) => {
+        // Scrolling with the D-pad fires mouseenter under a stationary Magic Remote pointer.
+        if (focusManager.getFocusedId() !== focusId || focusManager.getInputMode() !== 'pointer') {
+          focusManager.focus(focusId, { fromPointer: true, scroll: false });
+          onFocusItem?.();
+        }
+        onMouseMove?.(e);
       }}
       onFocus={() => {
         onFocusItem?.();

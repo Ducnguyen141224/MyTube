@@ -414,7 +414,14 @@ export const App: React.FC = () => {
         } else {
           const shelf = /^(shelf:.+):(\d+)$/.exec(focusManager.getFocusedId() ?? '');
           let moved: boolean;
-          if (route.screen === 'search' && dir === 'right' && focusManager.getFocusedId() === 'kb:submit') {
+          const searchFocus = route.screen === 'search' ? focusManager.getFocusedId() : null;
+          if (searchFocus === 'kb:input' && dir === 'left') {
+            moved = focusManager.focus('kb:mic');
+          } else if (searchFocus === 'kb:mic' && dir === 'right') {
+            moved = focusManager.focus('kb:input');
+          } else if ((searchFocus === 'kb:mic' || searchFocus === 'kb:input') && dir === 'down') {
+            moved = focusManager.focus('kb:A');
+          } else if (searchFocus === 'kb:submit' && dir === 'right') {
             const first = document.querySelector<HTMLElement>(
               '.search-results .video-card, .search-results .short-card, .search-results .search-entity'
             );
@@ -509,6 +516,7 @@ export const App: React.FC = () => {
         )}
         {route.screen === 'search' && (
           <SearchScreen
+            incognito={settings.incognito}
             onOpenWatch={(v, q, i) => openWatch(v, q, i)}
             onOpenChannel={(id) => navigate({ screen: 'channel', id })}
             onOpenPlaylist={(id) => navigate({ screen: 'playlist', id })}

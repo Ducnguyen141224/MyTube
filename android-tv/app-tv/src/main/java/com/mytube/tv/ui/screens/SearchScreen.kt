@@ -7,7 +7,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +58,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +69,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.mytube.tv.MyTubeApp
 import com.mytube.tv.core.db.SearchQuery
+import com.mytube.tv.core.innertube.InnerTubeApiException
 import com.mytube.tv.core.model.ChannelItem
 import com.mytube.tv.core.model.ContentItem
 import com.mytube.tv.core.model.PlaylistItem
@@ -101,7 +107,6 @@ fun SearchScreen(
 ) {
     val colors = MyTubeTheme.colors
     val strings = LocalTvStrings.current
-    val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val settings by app.core.settings.settings.collectAsState()
@@ -128,8 +133,15 @@ fun SearchScreen(
     val firstKeyFocus = remember { FocusRequester() }
     val filterButtonFocus = remember { FocusRequester() }
 
+    var voiceMessage by remember { mutableStateOf<String?>(null) }
+    var preview by remember { mutableStateOf(false) }
+    var lastFilters by remember { mutableStateOf<SearchFilters?>(null) }
+
     fun editQuery(value: String) {
+        voiceMessage = null
+        val unchanged = value.trim() == query.trim()
         query = value
+        if (unchanged) return
         suggestions = emptyList()
         suggestTracker.invalidate()
         if (value.trim() == submittedQuery) return
@@ -150,20 +162,34 @@ fun SearchScreen(
         showFilters = false
     }
 
-    val voiceAvailable = remember(context) {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        intent.resolveActivity(context.packageManager) != null
+    fun saveQuery(term: String) {
+        if (!settings.incognito && settings.saveSearchHistory) {
+            scope.launch { runCatching { app.core.db.misc().addSearch(SearchQuery(term)) } }
+        }
     }
 
-    fun runSearch(term: String, appliedFilters: SearchFilters = filters) {
+    fun runSearch(term: String, appliedFilters: SearchFilters = filters, automatic: Boolean = false) {
         val trimmed = term.trim()
         if (trimmed.isEmpty()) return
+        if (trimmed == submittedQuery && appliedFilters == lastFilters && errorText == null &&
+            (loading || results.isNotEmpty())) {
+            if (preview && !automatic) {
+                preview = false
+                suggestions = emptyList()
+                if (!loading) saveQuery(trimmed)
+            }
+            return
+        }
+        preview = automatic
+        lastFilters = appliedFilters
         searchJob?.cancel()
         paginationJob?.cancel()
         val token = searchTracker.nextToken()
         submittedQuery = trimmed
-        suggestions = emptyList()
-        suggestTracker.invalidate()
+        if (!automatic) {
+            suggestions = emptyList()
+            suggestTracker.invalidate()
+        }
         loading = true
         loadingMore = false
         paginationError = false
@@ -176,16 +202,22 @@ fun SearchScreen(
                 val page = app.core.innerTube.search(trimmed, appliedFilters, auth)
                 if (!searchTracker.isCurrent(token)) return@launch
                 val contentFilter = app.core.currentContentFilter()
-                results = page.items.filter { contentFilter.allows(it) }
+                results = page.items.filter { contentFilter.allows(it) }.sortedBy { it is VideoItem && it.isShort }
                 continuation = page.continuation
-                if (!settings.incognito && settings.saveSearchHistory) {
-                    scope.launch { runCatching { app.core.db.misc().addSearch(SearchQuery(trimmed)) } }
-                }
+                if (!preview) saveQuery(trimmed)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (searchTracker.isCurrent(token)) {
-                    errorText = e.message ?: strings.get("Failed to load search results")
+                    val code = when (e) {
+                        is InnerTubeApiException -> "HTTP ${e.status}"
+                        is java.net.UnknownHostException -> "DNS"
+                        is java.net.SocketTimeoutException -> "TIMEOUT"
+                        is javax.net.ssl.SSLException -> "TLS"
+                        is java.io.IOException -> "NETWORK"
+                        else -> "SEARCH"
+                    }
+                    errorText = strings.get("Failed to load search results") + " ($code)"
                 }
             } finally {
                 if (searchTracker.isCurrent(token)) {
@@ -225,19 +257,44 @@ fun SearchScreen(
         contract = ActivityResultContracts.StartActivityForResult(),
     ) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
-            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull { it.isNotBlank() }?.trim()
             if (!spoken.isNullOrBlank()) {
                 editQuery(spoken)
                 runSearch(spoken)
+            } else {
+                voiceMessage = strings.get("Try again")
             }
         }
     }
 
+    fun speak() {
+        voiceMessage = null
+        keyboardController?.hide()
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (strings.isVietnamese) "vi-VN" else "en-US")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, strings.get("Speak your search"))
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
+        runCatching { voiceLauncher.launch(intent) }.onFailure {
+            voiceMessage = strings.get("Voice search is unavailable on this device")
+        }
+    }
+
+    LaunchedEffect(query, submittedQuery, showFilters) {
+        val term = query.trim()
+        if (term.isEmpty() || term == submittedQuery || showFilters) return@LaunchedEffect
+        delay(650)
+        if (term == query.trim() && term != submittedQuery) runSearch(term, automatic = true)
+    }
+
     // Debounced autocomplete suggestions with cancellation guard
-    LaunchedEffect(query, submittedQuery) {
-        val trimmed = query.trim()
+    val suggestionTerm = if (preview || submittedQuery.isEmpty()) query.trim() else ""
+    LaunchedEffect(suggestionTerm) {
+        val trimmed = suggestionTerm
         val token = suggestTracker.nextToken()
-        if (trimmed.length < 2 || trimmed == submittedQuery) {
+        if (trimmed.length < 2) {
             suggestions = emptyList()
             return@LaunchedEffect
         }
@@ -249,9 +306,9 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(results) {
+    LaunchedEffect(results, preview) {
         val videos = results.filterIsInstance<VideoItem>()
-        if (videos.isNotEmpty()) {
+        if (videos.isNotEmpty() && !preview) {
             app.core.avatarCache.prefetch(this, videos, maxLookups = 12)
         }
     }
@@ -268,22 +325,22 @@ fun SearchScreen(
                 .padding(horizontal = TvTokens.OverscanHorizontal, vertical = TvTokens.OverscanVertical),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            // A09/A10: scrollable compact column supporting both native IME (Vietnamese diacritics) & D-pad keyboard
             Column(
-                modifier = Modifier
-                    .width(344.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(colors.surfaceElevated.copy(alpha = 0.55f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
-                    .verticalScroll(rememberScrollState())
-                    .padding(10.dp),
+                modifier = Modifier.width(328.dp).fillMaxHeight()
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(44.dp).tvFocusablePill(shape = CircleShape, onClick = ::speak)
+                        .background(colors.surfaceElevated), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Mic, tr("Voice search"), Modifier.size(23.dp), tint = colors.textPrimary)
+                    }
                 // Direct IME-friendly text field for Vietnamese Telex / Bluetooth keyboards / Mobile TV remote
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(26.dp))
                         .background(colors.surfaceElevated)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -315,12 +372,21 @@ fun SearchScreen(
                                 firstKeyFocus.requestFocus()
                                 runSearch(query)
                             }),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+                                if (event.key != Key.Enter && event.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                                if (event.type == KeyEventType.KeyUp) {
+                                    keyboardController?.hide()
+                                    firstKeyFocus.requestFocus()
+                                    runSearch(query)
+                                }
+                                true
+                            },
                         )
                     }
                 }
-
-                Spacer(Modifier.height(10.dp))
+                }
+                voiceMessage?.let { Text(it, color = colors.textSecondary, fontSize = 14.sp) }
+                Spacer(Modifier.height(16.dp))
 
                 TvSearchKeyboard(
                     spaceLabel = tr("Space"),
@@ -328,19 +394,12 @@ fun SearchScreen(
                     clearLabel = tr("Clear search"),
                     searchLabel = tr("Search"),
                     voiceLabel = tr("Speak your search"),
-                    voiceAvailable = voiceAvailable,
+                    voiceAvailable = false,
                     onChar = { ch -> editQuery(query + ch) },
                     onBackspace = { if (query.isNotEmpty()) editQuery(query.dropLast(1)) },
                     onClear = { editQuery("") },
                     onSearch = { runSearch(query) },
-                    onVoice = {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (settings.language == "vi") "vi-VN" else "en-US")
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, strings.get("Speak your search"))
-                        }
-                        runCatching { voiceLauncher.launch(intent) }
-                    },
+                    onVoice = ::speak,
                     entryFocus = firstKeyFocus,
                     leftFocus = railFocusRequester,
                 )
@@ -372,7 +431,17 @@ fun SearchScreen(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                val chipList = if (suggestions.isNotEmpty()) suggestions else recentSearches.map { it.query }.distinct().take(10)
+                Text(
+                    text = query.ifBlank { strings.get("Search") },
+                    fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colors.textPrimary,
+                    maxLines = 1, modifier = Modifier.padding(bottom = 12.dp),
+                )
+                val chipList = when {
+                    suggestions.isNotEmpty() -> suggestions
+                    query.isBlank() && !settings.incognito && settings.saveSearchHistory ->
+                        recentSearches.map { it.query }.distinct().take(10)
+                    else -> emptyList()
+                }
                 if (chipList.isNotEmpty()) {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,6 +451,7 @@ fun SearchScreen(
                             Row(
                                 modifier = Modifier
                                     .tvFocusablePill(shape = RoundedCornerShape(20.dp), onClick = {
+                                        firstKeyFocus.requestFocus()
                                         editQuery(item)
                                         runSearch(item)
                                     })
@@ -422,13 +492,17 @@ fun SearchScreen(
                     }
                     results.isEmpty() && continuation == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
-                            text = if (submittedQuery.isBlank()) tr("Type to search videos, channels, or playlists") else tr("No results found"),
+                            text = when {
+                                query.isBlank() -> tr("Type to search videos, channels, or playlists")
+                                submittedQuery.isBlank() -> tr("Loading…")
+                                else -> tr("No results found")
+                            },
                             color = colors.textSecondary,
                             fontSize = 17.sp,
                         )
                     }
                     else -> {
-                        val videoList = results.filterIsInstance<VideoItem>()
+                        val videoList = remember(results) { results.filterIsInstance<VideoItem>() }
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(minSize = 260.dp),
                             horizontalArrangement = Arrangement.spacedBy(18.dp),

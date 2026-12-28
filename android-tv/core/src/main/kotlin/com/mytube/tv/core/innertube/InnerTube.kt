@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -482,17 +483,33 @@ class InnerTube(
 
     // ───────────────────────── Search ─────────────────────────
 
+    private suspend fun requestSearch(auth: InnerTubeAuth?, body: JsonObjectBuilder.() -> Unit): JsonObject {
+        val profile = if (auth is InnerTubeAuth.Bearer) ClientProfile.TVHTML5_V7 else ClientProfile.WEB
+        return try {
+            call("search", profile, auth, body = body)
+        } catch (e: IOException) {
+            // Retry only transient errors on this read-only endpoint, never an auth error or rate limit.
+            if (e !is java.net.SocketException &&
+                (e !is InnerTubeApiException || e.status !in setOf(500, 502, 503, 504))) throw e
+            delay(350)
+            call("search", profile, auth, body = body)
+        }
+    }
+
     suspend fun search(query: String, filters: SearchFilters = SearchFilters(), auth: InnerTubeAuth? = null): PagedResult<ContentItem> {
-        val r = call("search", ClientProfile.WEB, auth) {
+        val r = requestSearch(auth) {
             put("query", query)
             filters.encode()?.let { put("params", it) }
         }
-        return ItemParser.collect(r["contents"])
+        return withContext(Dispatchers.Default) { ItemParser.collect(r["contents"] ?: r) }
     }
 
     suspend fun searchMore(continuation: String, auth: InnerTubeAuth? = null): PagedResult<ContentItem> {
-        val r = call("search", ClientProfile.WEB, auth) { put("continuation", continuation) }
-        return ItemParser.collect(r["onResponseReceivedCommands"])
+        val r = requestSearch(auth) { put("continuation", continuation) }
+        return withContext(Dispatchers.Default) {
+            ItemParser.collect(r["onResponseReceivedCommands"] ?: r["onResponseReceivedActions"]
+                ?: r["continuationContents"] ?: r)
+        }
     }
 
     suspend fun searchSuggestions(query: String, auth: InnerTubeAuth? = null): List<String> = withContext(Dispatchers.IO) {

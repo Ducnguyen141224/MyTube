@@ -3,6 +3,8 @@ package com.mytube.tv.core
 import com.mytube.tv.core.account.AccountRepository
 import com.mytube.tv.core.account.SecureStore
 import com.mytube.tv.core.innertube.AdFilter
+import com.mytube.tv.core.innertube.ClientProfile
+import com.mytube.tv.core.innertube.ItemParser
 import com.mytube.tv.core.innertube.InnerTube
 import com.mytube.tv.core.innertube.NewPipeFallbackExtractor
 import com.mytube.tv.core.innertube.StreamResolver
@@ -18,6 +20,7 @@ import com.mytube.tv.core.services.DeArrowClient
 import com.mytube.tv.core.services.ReturnYouTubeDislikeClient
 import com.mytube.tv.core.services.SponsorBlockClient
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -71,6 +74,30 @@ class LiveIntegrationTest {
             Triple(code, contentType, bytes)
         } finally {
             conn.disconnect()
+        }
+    }
+
+    @Test
+    fun liveVietnameseSearchAndNextPage() = runTest(timeout = 2.minutes) {
+        requireLive()
+        val api = InnerTube(HttpClient(), language = "vi", region = "VN")
+        val tv = api.call("search", ClientProfile.TVHTML5_V7) { put("query", "Android Developers") }
+        val tvVideos = ItemParser.collect(tv["contents"] ?: tv).items.filterIsInstance<VideoItem>()
+        println("TVHTML5 search without account: ${tvVideos.size} videos")
+        assertTrue(tvVideos.any { InnerTube.isVideoId(it.id) })
+        for (term in listOf("lập trình Kotlin Android", "Android Developers", "bóng đá")) {
+            val start = System.nanoTime()
+            val page = api.search(term)
+            val elapsed = (System.nanoTime() - start) / 1_000_000
+            val videos = page.items.filterIsInstance<VideoItem>()
+            println("Search $term: ${videos.size} videos, ${page.items.size} results in $elapsed ms")
+            assertTrue("No usable video for $term", videos.any { it.title.isNotBlank() && InnerTube.isVideoId(it.id) })
+            if (term == "lập trình Kotlin Android") {
+                val token = requireNotNull(page.continuation)
+                val next = api.searchMore(token)
+                val ids = page.items.map { it.key }.toSet()
+                assertTrue("Next page contained no new results", next.items.any { it.key !in ids })
+            }
         }
     }
 

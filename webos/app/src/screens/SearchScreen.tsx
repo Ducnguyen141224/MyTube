@@ -5,11 +5,12 @@ import { Focusable } from '../components/Focusable';
 import { VirtualizedGrid, VirtualizedShelf } from '../components/VirtualizedShelf';
 import { myTubeClient } from '../luna';
 import { RequestGuard } from '../lib/requestGuard';
-import { IconBackspace, IconLibrary, IconSearch } from '../lib/icons';
+import { IconBackspace, IconLibrary, IconSearch, IconHistory, IconMic } from '../lib/icons';
 import { focusManager } from '../lib/spatialNav';
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 
 interface SearchScreenProps {
+  incognito: boolean;
   onOpenWatch: (video: VideoItem, queue?: readonly VideoItem[], index?: number) => void;
   onOpenChannel: (id: string) => void;
   onOpenPlaylist: (id: string) => void;
@@ -32,16 +33,22 @@ function appendNewItems<T extends { id: string }>(current: T[], next: T[]): T[] 
 }
 
 export const SearchScreen: React.FC<SearchScreenProps> = ({
+  incognito,
   onOpenWatch,
   onOpenChannel,
   onOpenPlaylist,
 }) => {
   const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const [composing, setComposing] = useState(false);
+  const [voiceHint, setVoiceHint] = useState(false);
+  const previewTerm = useRef('');
   const [submitted, setSubmitted] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [results, setResults] = useState<SearchResponse | null>(null);
   const [pending, setPending] = useState<'search' | 'page' | null>(null);
   const [error, setError] = useState<'search' | 'page' | null>(null);
+  const [errorCode, setErrorCode] = useState('');
   const [filters, setFilters] = useState<SearchFilters>({
     sort: 'relevance',
     uploadDate: 'any',
@@ -63,9 +70,10 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     }
   }, []);
 
+  const suggestionTerm = !composing && (!submitted || previewTerm.current === submitted) ? query.trim() : '';
   useEffect(() => {
-    const term = query.trim();
-    if (term.length < 2 || term === submitted) return;
+    const term = suggestionTerm;
+    if (term.length < 2) return;
     let active = true;
     const timer = window.setTimeout(() => {
       myTubeClient.suggestions(term)
@@ -78,12 +86,24 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [query, submitted]);
+  }, [suggestionTerm]);
+
+  useEffect(() => {
+    if (incognito || query.trim()) return;
+    let active = true;
+    myTubeClient.searchHistory().then((list) => {
+      if (active) setRecent([...new Set(list)]);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [incognito, query]);
 
   const editQuery = (value: string) => {
+    setVoiceHint(false);
     setQuery(value);
+    if (value.trim() === query.trim()) return;
     setSuggestions([]);
     if (value.trim() === submitted) return;
+    previewTerm.current = '';
     searchGuard.current.invalidate();
     setSubmitted('');
     setResults(null);
@@ -91,22 +111,31 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
     setError(null);
   };
 
-  const runSearch = async (text: string, appliedFilters = filters, continuation?: string) => {
+  const runSearch = async (text: string, appliedFilters = filters, continuation?: string, preview = false) => {
     const term = text.trim();
     if (!term) return;
-    if (!continuation && pending === 'search' && term === submitted && appliedFilters === filters) return;
+    if (!continuation && term === submitted && appliedFilters === filters && !error &&
+        (pending === 'search' || results)) {
+      if (!preview && previewTerm.current === term) {
+        previewTerm.current = '';
+        setSuggestions([]);
+        if (!incognito) void myTubeClient.searchHistory(term).catch(() => {});
+      }
+      return;
+    }
     const phase = continuation ? 'page' : 'search';
     const request = searchGuard.current.next();
     setPending(phase);
     setError(null);
     if (!continuation) {
+      previewTerm.current = preview ? term : '';
       setSubmitted(term);
       setResults(null);
-      setSuggestions([]);
+      if (!preview) setSuggestions([]);
       setResultSet((current) => current + 1);
     }
     try {
-      const page = await myTubeClient.search(term, appliedFilters, continuation);
+      const page = await myTubeClient.search(term, appliedFilters, continuation, preview);
       if (!searchGuard.current.isLatest(request)) return;
       setResults((previous) => ({
         items: appendNewItems(continuation && previous ? previous.items : [], page.items),
@@ -114,13 +143,26 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
         playlists: appendNewItems(continuation && previous ? previous.playlists : [], page.playlists),
         continuation: page.continuation === continuation ? undefined : page.continuation,
       }));
-    } catch {
-      if (searchGuard.current.isLatest(request)) setError(phase);
+    } catch (cause) {
+      if (searchGuard.current.isLatest(request)) {
+        const message = cause instanceof Error ? cause.message : '';
+        const code = message.match(/\b(?:HTTP \d{3}|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT|ECONNREFUSED)\b/i)?.[0];
+        setErrorCode(code || (/timeout|abort/i.test(message) ? 'TIMEOUT' : /fetch|network/i.test(message) ? 'NETWORK' : 'SERVICE'));
+        setError(phase);
+      }
     } finally {
       if (searchGuard.current.isLatest(request)) setPending(null);
     }
   };
 
+  useEffect(() => {
+    const term = query.trim();
+    if (!term || term === submitted || composing) return;
+    const timer = window.setTimeout(() => void runSearch(term, filters, undefined, true), 650);
+    return () => window.clearTimeout(timer);
+  }, [query, submitted, filters, composing]);
+
+  const choices = query.trim() ? suggestions : incognito ? [] : recent;
   const hasResults = results && (results.items.length || results.channels.length || results.playlists.length);
   const videos = results?.items.filter((video) => !video.isShort) ?? [];
   const shorts = results?.items.filter((video) => video.isShort) ?? [];
@@ -134,12 +176,14 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
 
   return (
     <div className="search-view">
-      <div className="stage-header">
-        <h1 className="stage-title">{t('Search')}</h1>
-      </div>
-
-      <div className="search-layout">
-        <div className="search-console">
+      <div className="search-top">
+          <Focusable focusId="kb:mic" className="search-mic" aria-label={t('Voice search')}
+            onClick={() => {
+              setVoiceHint(true);
+              inputRef.current?.focus();
+            }}>
+            <IconMic size={29} />
+          </Focusable>
           <form onSubmit={(event) => {
             event.preventDefault();
             submitInput();
@@ -150,9 +194,26 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
                 ref={inputRef}
                 type="search"
                 value={query}
+                enterKeyHint="search"
+                autoComplete="off"
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={(event) => {
+                  setComposing(false);
+                  editQuery(event.currentTarget.value);
+                }}
+                onFocus={() => focusManager.setActiveScope('main')}
+                onBlur={() => setVoiceHint(false)}
                 onChange={(event) => editQuery(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.key === 'ArrowDown' || event.keyCode === 40) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    inputRef.current?.blur();
+                    if (!focusManager.focus('grid:search:0')) focusManager.focus('kb:A');
+                    return;
+                  }
+                  if (event.key !== 'Enter' && event.keyCode !== 13) return;
                   event.preventDefault();
                   event.stopPropagation();
                   if (!event.repeat) submitInput();
@@ -162,7 +223,34 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
               />
             </div>
           </form>
-
+          <Focusable focusId="kb:input" className="search-edit" aria-label={t('Search YouTube…')}
+            onClick={() => inputRef.current?.focus()}>
+            <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/>
+            </svg>
+          </Focusable>
+      </div>
+      {voiceHint && <div className="voice-hint" role="status">{getLocale() === 'vi'
+        ? 'Nhấn nút micro trên điều khiển hoặc bàn phím TV rồi nói.'
+        : 'Press the microphone on your remote or TV keyboard and speak.'}</div>}
+      <div className="search-layout">
+        <div className="search-suggestions">
+          <h2>{t(query.trim() ? 'Suggestions' : 'Recent searches')}</h2>
+          {choices.map((suggestion, index) => (
+            <Focusable key={suggestion} focusId={`search:sug:${index}`} className="suggestion-pill"
+              onClick={() => {
+                focusManager.focus('kb:A', { scroll: false });
+                editQuery(suggestion);
+                void runSearch(suggestion);
+              }}>
+              {query.trim() ? <IconSearch size={20} /> : <IconHistory size={20} />}
+              <span>{suggestion}</span>
+            </Focusable>
+          ))}
+          {!choices.length && <p>{query.trim() || t('Type to search videos, channels, or playlists')}</p>}
+        </div>
+        <div className="search-console">
           <div className="tv-keyboard">
             {KEYS.map((key) => (
               <Focusable
@@ -198,28 +286,8 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
           >
             <IconSearch size={20} /> {t('Search')}
           </Focusable>
-
-          {suggestions.length > 0 && (
-            <div className="search-suggestions">
-              <h2>{t('Suggestions')}</h2>
-              {suggestions.map((suggestion, index) => (
-                <Focusable
-                  key={suggestion}
-                  focusId={`search:sug:${index}`}
-                  className="suggestion-pill"
-                  onClick={() => {
-                    editQuery(suggestion);
-                    focusManager.focus('kb:submit');
-                    void runSearch(suggestion);
-                  }}
-                >
-                  {suggestion}
-                </Focusable>
-              ))}
-            </div>
-          )}
         </div>
-
+      </div>
         <div className="search-results" aria-busy={pending !== null}>
           {submitted && (
             <div className="search-results-header">
@@ -245,13 +313,11 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
             </div>
           )}
 
-          {!submitted ? (
-            <div className="search-message"><IconSearch size={40} />{t('Type to search videos, channels, or playlists')}</div>
-          ) : pending === 'search' ? (
+          {!submitted ? null : pending === 'search' ? (
             <div className="search-message" role="status">{t('Loading…')}</div>
           ) : error === 'search' ? (
             <div className="search-message" role="status">
-              {t('Failed to load search results')}
+              {t('Failed to load search results')} ({errorCode})
               <Focusable focusId="search:retry" className="pill-btn" onClick={() => {
                 focusManager.focus('kb:submit');
                 void runSearch(submitted);
@@ -320,7 +386,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({
             </>
           )}
         </div>
-      </div>
     </div>
   );
 };

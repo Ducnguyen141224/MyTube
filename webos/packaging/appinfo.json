@@ -1,6 +1,6 @@
 {
   "id": "com.mytube.tv",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "vendor": "MyTube",
   "type": "web",
   "main": "index.html",

@@ -304,9 +304,9 @@ const handlers: Record<string, MethodHandler> = {
     const continuation = typeof p.continuation === 'string' && p.continuation ? p.continuation : undefined;
     const filter = p.filter && typeof p.filter === 'object' ? (p.filter as SearchFilter) : undefined;
     if (!query && !continuation) return ok({ items: [] });
-    if (query && !continuation) store.addSearchQuery(query);
+    if (query && !continuation && p.preview !== true) store.addSearchQuery(query);
     const page = await innertube.search(query, filter, continuation);
-    const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: 4, waitMs: 120 });
+    const filled = await avatarCache.fillFeedItems(applyContentFilter(page.items), { maxLookups: p.preview === true ? 0 : 4, waitMs: 120 });
     return ok({ items: filled, continuation: page.continuation });
   },
 
@@ -686,6 +686,7 @@ const handlers: Record<string, MethodHandler> = {
   },
 
   searchHistory: (p) => {
+    if (store.isIncognito() && (!p.action || p.action === 'list')) return ok({ queries: [] });
     const action = typeof p.action === 'string' ? p.action : 'list';
     const query = typeof p.query === 'string' ? p.query : '';
     const limit = typeof p.limit === 'number' ? p.limit : 20;

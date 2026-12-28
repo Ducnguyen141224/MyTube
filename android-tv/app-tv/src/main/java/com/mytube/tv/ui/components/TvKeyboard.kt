@@ -18,6 +18,11 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -87,6 +92,7 @@ fun TvSearchKeyboard(
         KEYBOARD_ROWS.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 row.forEachIndexed { index, ch ->
+                    var selected by remember { mutableStateOf(false) }
                     val entryModifier = if (ch == "a" && entryFocus != null) {
                         Modifier.focusRequester(entryFocus)
                     } else Modifier
@@ -97,20 +103,21 @@ fun TvSearchKeyboard(
                         modifier = Modifier
                             .then(entryModifier)
                             .then(edgeModifier)
+                            .onFocusChanged { selected = it.isFocused }
                             .width(41.dp)
                             .height(36.dp)
                             .tvFocusablePill(
-                                shape = RoundedCornerShape(7.dp),
-                                focusedScale = 1.12f,
+                                shape = RoundedCornerShape(18.dp),
+                                focusedScale = 1.07f,
                                 onClick = { onChar(ch) },
                             )
                             .semantics { contentDescription = ch.uppercase() }
-                            .background(colors.surfaceElevated),
+                            .background(if (selected) Color.White else colors.surfaceElevated),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = ch.uppercase(),
-                            color = colors.textPrimary,
+                            color = if (selected) Color.Black else colors.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                         )
@@ -122,7 +129,7 @@ fun TvSearchKeyboard(
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(
                 modifier = Modifier
-                    .width(116.dp)
+                    .width(146.dp)
                     .height(38.dp)
                     .tvFocusablePill(shape = RoundedCornerShape(7.dp), onClick = { onChar(" ") })
                     .semantics { contentDescription = spaceLabel }
@@ -136,7 +143,7 @@ fun TvSearchKeyboard(
             }
             Box(
                 modifier = Modifier
-                    .width(60.dp)
+                    .width(80.dp)
                     .height(38.dp)
                     .tvFocusablePill(shape = RoundedCornerShape(7.dp), onClick = onBackspace)
                     .semantics { contentDescription = backspaceLabel }
@@ -147,7 +154,7 @@ fun TvSearchKeyboard(
             }
             Box(
                 modifier = Modifier
-                    .width(60.dp)
+                    .width(80.dp)
                     .height(38.dp)
                     .tvFocusablePill(shape = RoundedCornerShape(7.dp), onClick = onClear)
                     .semantics { contentDescription = clearLabel }
@@ -156,17 +163,17 @@ fun TvSearchKeyboard(
             ) {
                 Icon(Icons.Filled.Clear, clearLabel, Modifier.size(17.dp), tint = colors.textPrimary)
             }
-            Box(
-                modifier = Modifier
-                    .width(65.dp)
-                    .height(38.dp)
-                    .tvFocusablePill(shape = RoundedCornerShape(7.dp), onClick = onSearch)
-                    .semantics { contentDescription = searchLabel }
-                    .background(colors.accent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Search, searchLabel, Modifier.size(19.dp), tint = Color.White)
-            }
+        }
+        Row(
+            modifier = Modifier.width(316.dp).height(38.dp)
+                .tvFocusablePill(shape = RoundedCornerShape(22.dp), onClick = onSearch)
+                .background(colors.chipSelectedBg),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Search, null, Modifier.size(19.dp), tint = colors.chipSelectedFg)
+            Spacer(Modifier.width(8.dp))
+            Text(searchLabel, color = colors.chipSelectedFg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
